@@ -1,4 +1,4 @@
-# robots.txt — 곽숙희 팀장 · 보험 읽어주는 여자 (https://speaking2611.github.io/)
+# robots.txt — 곽숙희 팀장 · 보험 읽어주는 여자 (https://insread.github.io/)
 # 검색엔진과 AI 검색 크롤러를 모두 허용합니다.
 
 User-agent: *
@@ -31,4 +31,4 @@ Allow: /
 User-agent: Claude-SearchBot
 Allow: /
 
-Sitemap: https://speaking2611.github.io/sitemap.xml
+Sitemap: https://insread.github.io/sitemap.xml

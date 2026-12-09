@@ -2,10 +2,10 @@
 
 개인 브랜딩 홈페이지 2차 시안(일상 수호 · 건강보험 메인)의 정적 사이트 소스입니다.
 
-- 공개 주소: https://speaking2611.github.io/
+- 공개 주소: https://insread.github.io/
 - 구성: `index.html` + `styles.css` + `app.js` + `assets/`(이미지 2개) + `robots.txt` + `sitemap.xml`
-- 빌드 도구 없음. GitHub Pages(`main` / root)에서 파일을 그대로 서비스합니다. 외부 JS·웹폰트·트래커 요청 0건.
-- 수정 후 `main`에 푸시하면 1~2분 안에 반영됩니다.
+- 빌드 도구 없음. GitHub Pages에서 파일을 그대로 서비스합니다. 외부 JS·웹폰트·트래커 요청 0건.
+- 수정 후 기본 브랜치에 푸시하면 1~2분 안에 반영됩니다.
 
 ## 표기 원칙
 
