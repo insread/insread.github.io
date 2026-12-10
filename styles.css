@@ -21,6 +21,9 @@
     --line-strong:rgba(11,27,52,.2);
     --font:"Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
            "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", Roboto, sans-serif;
+    /* 큰 제목 전용 붓글씨체(배달의민족 도현, OFL · Google Fonts). 본문·숫자·계산기는 Pretendard 유지 */
+    --font-display:"Do Hyeon", "Pretendard Variable", Pretendard, -apple-system,
+           BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
@@ -57,7 +60,8 @@
   }
   .hero .affil{font-size:16px;font-weight:600;margin:0 0 18px;color:var(--white)}
   .hero h1{
-    margin:0;font-size:clamp(38px,5.4vw,58px);line-height:1.22;font-weight:800;letter-spacing:-.03em;
+    margin:0;font-size:clamp(38px,5.4vw,58px);line-height:1.34;font-weight:400;letter-spacing:-.01em;
+    font-family:var(--font-display);
   }
   .hero .lead{margin:24px 0 0;font-size:18px;line-height:1.75;max-width:34em}
   .hero .who{margin:28px 0 0;font-size:17px}
@@ -99,8 +103,8 @@
     background:var(--gold-bright);color:var(--navy);border-color:transparent;
   }
   h2{
-    margin:0;font-size:clamp(30px,4vw,40px);line-height:1.3;font-weight:800;
-    color:var(--navy);letter-spacing:-.025em;
+    margin:0;font-size:clamp(30px,4vw,40px);line-height:1.4;font-weight:400;
+    color:var(--navy);letter-spacing:-.01em;font-family:var(--font-display);
   }
   .band-navy h2{color:var(--white)}
   .section-head > p:not(.section-tag){margin:16px 0 0;font-size:18px;line-height:1.75;color:var(--muted)}
