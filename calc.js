@@ -66,10 +66,52 @@
     {"규칙ID": "C040", "분류": "후유장해", "보험사": "공통", "가입상품_키워드": "종합건강보험|건강보험|종신·정기보험", "가입특약": "후유장해", "가입시기_시작": "2000-01-01", "가입시기_종료": "2025-12-31", "치료유형": "후유장해", "치료세부내용": "후유장해 3% 이상", "지급방식": "비율", "지급률_또는_계산식": "가입금액*장해율", "면책_감액_주의사항": "장해분류표 3% 이상부터 지급되며 장해율에 비례해 지급됩니다. 치료가 끝나고 장해 상태가 고정되어야 합니다.", "체크포인트1": "장해진단서(치료 종결 후 발급)", "체크포인트2": "1년 후 재판정 조건", "사용여부": "Y", "검토상태": "예시(약관 확인 전)"}
   ];
 
+  /* 보험사 목록에 없는 회사를 고를 때 쓰는 값 (실제 보험사명과 겹치지 않게) */
+  var CUSTOM_INSURER = '__custom__';
+
+  /*
+    보험사 목록 — 생명보험협회·손해보험협회 현행 공식 사명 기준(2026-12 확인).
+    · value 는 기준표(구글 시트) '보험사' 열과 같은 철자를 씁니다(규칙 매칭용).
+    · [value, 화면표기] 형태이며 화면표기를 생략하면 value 그대로 보입니다.
+  */
   var CATALOG = {
-    insurers: ['NH농협손해보험', '공통', '메트라이프생명', '삼성생명', '교보생명', '신한라이프',
-      'DB손해보험', '현대해상', 'KB손해보험', '메리츠화재', '한화손해보험', '롯데손해보험',
-      '흥국생명', '동양생명', '기타'],
+    /* 기본 선택값(NH농협손해보험)이 그대로 유지되도록 그룹 맨 앞에 단독 배치 */
+    insurerFirst: ['NH농협손해보험'],
+    insurerGroups: [
+      { label: '손해보험사', items: [
+        ['삼성화재'], ['현대해상'], ['DB손해보험'], ['KB손해보험'], ['메리츠화재'],
+        ['한화손해보험'], ['롯데손해보험'], ['흥국화재'], ['하나손해보험'],
+        ['AXA손해보험'], ['AIG손해보험'], ['카카오페이손해보험'], ['신한EZ손해보험'],
+        ['라이나손해보험', '라이나손해보험 (에이스아메리칸화재해상)']
+      ] },
+      { label: '생명보험사', items: [
+        ['NH농협생명'], ['삼성생명'], ['한화생명'], ['교보생명'], ['신한라이프'],
+        ['KB라이프생명'], ['iM라이프'], ['동양생명'], ['ABL생명'], ['메트라이프생명'],
+        ['흥국생명'], ['미래에셋생명'], ['DB생명'], ['KDB생명'], ['라이나생명'],
+        ['처브라이프생명'], ['AIA생명'], ['푸본현대생명'], ['BNP파리바카디프생명'],
+        ['하나생명'], ['교보라이프플래닛'], ['IBK연금보험']
+      ] },
+      { label: '보증·특수', items: [
+        ['서울보증보험', '서울보증보험 (SGI·보증보험)'],
+        ['코리안리재보험', '코리안리재보험 (개인 계약 없음)'],
+        ['마이브라운반려동물전문보험', '마이브라운 (반려동물 전용)']
+      ] },
+      { label: '합병·계약이전 (기존 계약)', items: [
+        ['예별손해보험', '예별손해보험 (구 MG손해보험 계약 승계)'],
+        ['MG손해보험', 'MG손해보험 (계약 이전 완료 → 예별손해보험)'],
+        ['캐롯손해보험', '캐롯손해보험 (2025.10 한화손해보험에 합병)']
+      ] },
+      { label: '공제·우체국보험', items: [
+        ['우체국보험'], ['새마을금고공제'], ['신협공제'], ['수협공제'], ['산림조합공제'],
+        ['한국교직원공제회'], ['군인공제회'], ['대한지방행정공제회'], ['경찰공제회'],
+        ['소방공제회'], ['한국과학기술인공제회']
+      ] }
+    ],
+    /* 그룹 밖 하단 옵션 — 공통 기준 / 직접 입력 */
+    insurerLast: [
+      ['공통', '공통 기준 (보험사를 모를 때)'],
+      [CUSTOM_INSURER, '직접 입력 (목록에 없을 때)']
+    ],
     products: ['NH헤아림 3.10.10', 'NH가성비굿', 'NH5.10.5 굿플러스', '종합건강보험',
       '어린이보험', '종신·정기보험'],
     riders: ['암진단비', '뇌혈관질환 진단비', '뇌졸중·뇌출혈 진단비', '허혈성심장질환 진단비',
@@ -104,6 +146,7 @@
   /* ---------------- DOM ---------------- */
   var dlg, fab, fabWrap, fabCollapse, fabMini, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
+    customWrap, customEl,
     errorEl, resultEl, totalEl, totalSubEl, sampleEl, detailWrapEl, sourceEl;
   var FAB_KEY = 'calcFabCollapsed';
   var lastTrigger = null;
@@ -379,6 +422,33 @@
     return '<option value="' + esc(value) + '">' + esc(label || value) + '</option>';
   }
 
+  /* ---------------- 보험사 '직접 입력' ---------------- */
+  function isCustomInsurer() {
+    return !!insurerEl && insurerEl.value === CUSTOM_INSURER;
+  }
+
+  function customInsurerText() {
+    return customEl ? String(customEl.value || '').replace(/\s+/g, ' ').trim() : '';
+  }
+
+  function syncInsurerCustom(focus) {
+    if (!customWrap) return;
+    var on = isCustomInsurer();
+    customWrap.hidden = !on;
+    if (customEl) customEl.setAttribute('aria-invalid', (on && !customInsurerText()) ? 'true' : 'false');
+    if (on && focus) customEl.focus({ preventScroll: true });
+  }
+
+  function fillInsurers() {
+    function one(it) { return opt(it[0], it[1] || it[0]); }
+    var html = CATALOG.insurerFirst.map(function (v) { return opt(v); }).join('');
+    html += CATALOG.insurerGroups.map(function (g) {
+      return '<optgroup label="' + esc(g.label) + '">' + g.items.map(one).join('') + '</optgroup>';
+    }).join('');
+    html += CATALOG.insurerLast.map(one).join('');
+    insurerEl.innerHTML = html;
+  }
+
   function fillSelects() {
     var now = new Date();
     var thisYear = now.getFullYear();
@@ -387,7 +457,7 @@
     for (var m = 1; m <= 12; m++) months.push(opt(String(m), String(m) + '월'));
     yearEl.innerHTML = years.join('');
     monthEl.innerHTML = months.join('');
-    insurerEl.innerHTML = CATALOG.insurers.map(function (v) { return opt(v); }).join('');
+    fillInsurers();
     productEl.innerHTML = CATALOG.products.map(function (v) { return opt(v); }).join('');
 
     ridersEl.innerHTML = CATALOG.riders.map(function (v) {
@@ -518,7 +588,8 @@
       date: ym(yearEl.value + '-' + monthEl.value),
       year: yearEl.value,
       month: monthEl.value,
-      insurer: insurerEl.value,
+      insurer: isCustomInsurer() ? customInsurerText() : insurerEl.value,
+      customInsurer: isCustomInsurer(),
       product: productEl.value,
       riders: selectedRiders(),
       amount: parseAmount(amountEl.value),
@@ -530,6 +601,9 @@
   }
 
   function validate(input) {
+    if (input.customInsurer && !input.insurer) {
+      return '보험사명을 직접 입력해 주세요. 이름을 비워 두면 계산할 수 없습니다.';
+    }
     if (!input.riders.length) return '가입 특약을 하나 이상 골라 주세요.';
     if (!input.amount) return '가입 금액을 숫자로 입력해 주세요.';
     if (!input.type) return '치료 유형을 골라 주세요.';
@@ -572,6 +646,7 @@
     sampleEl.hidden = true;
     var input = readInput();
     var err = validate(input);
+    if (customEl) customEl.classList.toggle('is-empty', !!(input.customInsurer && !input.insurer));
     if (err) {
       errorEl.textContent = err;
       errorEl.hidden = false;
@@ -717,6 +792,9 @@
 
     if (!state.rows.length) {
       html += '<p class="cr-empty"><strong>조건을 조금 바꿔 보세요.</strong> 가입 시기·보험사·상품에 따라 적용되는 기준이 달라집니다.</p>';
+      if (state.input.customInsurer) {
+        html += '<p class="cr-warn">직접 입력한 보험사는 공통 일반 약관으로 계산합니다. 공통 기준표에 없는 가입 시기·상품이면 금액이 나오지 않습니다.</p>';
+      }
     }
 
     html += '<p class="cr-empty cr-foot">예상 금액이며, 실제 지급은 약관·인수 조건·청구 내용에 따릅니다.</p>';
@@ -787,6 +865,7 @@
     yearEl.value = SAMPLE.year;
     monthEl.value = SAMPLE.month;
     insurerEl.value = SAMPLE.insurer;
+    syncInsurerCustom();
     productEl.value = SAMPLE.product;
     Array.prototype.slice.call(ridersEl.querySelectorAll('input')).forEach(function (el) {
       el.checked = SAMPLE.riders.indexOf(el.value) !== -1;
@@ -810,6 +889,8 @@
     yearEl = document.getElementById('cfYear');
     monthEl = document.getElementById('cfMonth');
     insurerEl = document.getElementById('cfInsurer');
+    customWrap = document.getElementById('cfCustomWrap');
+    customEl = document.getElementById('cfInsurerCustom');
     productEl = document.getElementById('cfProduct');
     ridersEl = document.getElementById('cfRiders');
     amountEl = document.getElementById('cfAmount');
@@ -866,6 +947,21 @@
     dlg.addEventListener('close', function () {
       document.documentElement.classList.remove('calc-open');
     });
+
+    insurerEl.addEventListener('change', function () {
+      syncInsurerCustom(true);
+      if (customEl) customEl.classList.remove('is-empty');
+      if (errorEl) errorEl.hidden = true;
+    });
+
+    if (customEl) {
+      customEl.addEventListener('input', function () {
+        sampleMode = false;
+        sampleEl.hidden = true;
+        customEl.classList.toggle('is-empty', isCustomInsurer() && !customInsurerText());
+        if (errorEl && !errorEl.hidden) errorEl.hidden = true;
+      });
+    }
 
     ridersEl.addEventListener('change', function () {
       sampleMode = false;
@@ -929,6 +1025,9 @@
         refreshDetails();
         refreshExtra();
         buildQuick();
+        if (customEl) customEl.value = '';
+        if (insurerEl) insurerEl.value = CATALOG.insurerFirst[0];
+        syncInsurerCustom();
       }, 0);
     });
 

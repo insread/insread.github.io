@@ -81,7 +81,7 @@
   <div class="wrap hero-inner">
     <div class="hero-copy">
       <p class="eyebrow">NH농협손해보험 팀장 · 메트라이프 cFSR · 한국투자증권 FC</p>
-      <h1 id="heroTitle">보험을 읽고,<br><span class="accent">당신의 일상을 지킵니다</span></h1>
+      <h1 id="heroTitle"><span class="hero-line-1"><span class="hl1-text">보험을 읽고,</span><button class="hero-round-calc" type="button" data-calc-open aria-haspopup="dialog" aria-controls="calcDialog" aria-label="예상 수령 보험금 계산기 열기"><span class="hrc-in"><svg class="hrc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.2" y="2.4" width="15.6" height="19.2" rx="3.4"/><rect x="7.4" y="5.6" width="9.2" height="3.4" rx="1.1" fill="currentColor" stroke="none"/><circle cx="8.7" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.3" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.7" cy="16.9" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="16.9" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.3" cy="16.9" r="1.05" fill="currentColor" stroke="none"/></svg><span class="hrc-t1">수령 보험금</span><span class="hrc-t2">계산</span></span></button></span><span class="accent">당신의 일상을 지킵니다</span></h1>
       <p class="lead">건강했던 일상, 소득이 있을 때 누리던 일상을 건강을 잃거나 소득이 없을 때에도 그대로 누릴 수 있도록 — 그러기 위해 미리 준비합니다.</p>
 
       <div class="hero-actions">
@@ -89,17 +89,7 @@
         <a class="btn btn-onnavy" href="#content">블로그·쓰레드 글 보기 <span class="arw" aria-hidden="true">↗</span></a>
       </div>
 
-      <!-- 첫 화면 메인 계산기 버튼 -->
-      <button class="hero-calc-cta" type="button" data-calc-open aria-haspopup="dialog" aria-controls="calcDialog">
-        <span class="hcc-ico" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
-        </span>
-        <span class="hcc-copy">
-          <strong>내가 받을 수 있는 보험금은 얼마?</strong>
-          <small class="hcc-sub"><span class="hcc-sub-long">예상 수령 보험금 계산기 · 가입 내역으로 바로 확인</span><span class="hcc-sub-short">예상 수령 보험금 계산기</span></small>
-        </span>
-        <span class="hcc-arw" aria-hidden="true">→</span>
-      </button>
+      <!-- 첫 화면 메인 계산기 버튼: 슬로건 첫 줄 오른쪽 원형 금색 버튼으로 이동 -->
 
       <ul class="hero-badges" aria-label="자격과 실적">
         <li><span class="tick" aria-hidden="true">✓</span>우수인증 4년 연속</li>
@@ -626,9 +616,16 @@
           <p class="cf-hint">보험증권에 적힌 최초 가입일 (부활했다면 부활일)</p>
         </div>
 
-        <div class="cf">
+        <div class="cf cf-insurer">
           <label class="cf-label" for="cfInsurer">2. 보험사</label>
           <select id="cfInsurer" class="cf-select"></select>
+          <div class="cf-custom" id="cfCustomWrap" hidden>
+            <label class="sr-only" for="cfInsurerCustom">보험사명 직접 입력</label>
+            <input id="cfInsurerCustom" class="cf-input cf-input--custom" type="text" maxlength="40"
+              autocomplete="off" enterkeyhint="done" placeholder="보험사명을 직접 입력 (예: ○○생명)"
+              aria-describedby="cfCustomHint">
+            <p class="cf-hint cf-custom-hint" id="cfCustomHint">목록에 없는 보험사는 이름을 적어 주세요. 일반 약관(공통 기준)으로 계산합니다.</p>
+          </div>
         </div>
 
         <div class="cf">
