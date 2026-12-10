@@ -570,17 +570,23 @@
 </dialog>
 
 <!-- ===================== 예상 수령 보험금 계산기 (플로팅) ===================== -->
-<button class="calc-fab" id="calcFab" type="button" aria-haspopup="dialog" aria-controls="calcDialog">
-  <span class="calc-fab-ico" aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
-  </span>
-  <span class="calc-fab-copy">
-    <strong class="fab-full">내가 받을 수 있는 보험금은 얼마?</strong>
-    <small class="fab-sub">가입 내역으로 예상 수령 금액 계산</small>
-    <strong class="fab-short">예상 수령금 계산</strong>
-  </span>
-  <span class="calc-fab-arrow" aria-hidden="true">→</span>
-</button>
+<div class="calc-fab-wrap" id="calcFabWrap">
+  <button class="calc-fab" id="calcFab" type="button" aria-haspopup="dialog" aria-controls="calcDialog">
+    <span class="calc-fab-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
+    </span>
+    <span class="calc-fab-copy">
+      <strong class="fab-full">내가 받을 수 있는 보험금은 얼마?</strong>
+      <small class="fab-sub">가입 내역으로 예상 수령 금액 계산</small>
+      <strong class="fab-short">예상 수령금 계산</strong>
+    </span>
+    <span class="calc-fab-arrow" aria-hidden="true">→</span>
+  </button>
+  <button class="calc-fab-collapse" id="calcFabCollapse" type="button" aria-label="계산기 버튼 작게 접기" title="작게 접기">✕</button>
+  <button class="calc-fab-mini" id="calcFabMini" type="button" aria-label="예상 수령 보험금 계산기 열기" title="계산기 열기" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
+  </button>
+</div>
 
 <dialog class="calc-dialog" id="calcDialog" aria-labelledby="calcTitle">
   <div class="calc-shell">

@@ -102,9 +102,10 @@
   var sampleMode = true;
 
   /* ---------------- DOM ---------------- */
-  var dlg, fab, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
+  var dlg, fab, fabCollapse, fabMini, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
     errorEl, resultEl, totalEl, totalSubEl, sampleEl, detailWrapEl, sourceEl;
+  var FAB_KEY = 'calcFabCollapsed';
 
   /* ---------------- 유틸 ---------------- */
   function norm(v) {
@@ -722,6 +723,16 @@
   }
 
   /* ---------------- 이벤트 ---------------- */
+  function setFabCollapsed(collapsed, focus) {
+    if (!fab || !fabCollapse || !fabMini) return;
+    fab.hidden = !!collapsed;
+    fabCollapse.hidden = !!collapsed;
+    fabMini.hidden = !collapsed;
+    try { window.sessionStorage.setItem(FAB_KEY, collapsed ? '1' : '0'); } catch (e) {}
+    if (focus === 'mini' && collapsed) fabMini.focus({ preventScroll: true });
+    if (focus === 'fab' && !collapsed) fab.focus({ preventScroll: true });
+  }
+
   function openDialog() {
     if (!dlg) return;
     if (typeof dlg.showModal === 'function') dlg.showModal();
@@ -763,6 +774,8 @@
 
   function bind() {
     fab = document.getElementById('calcFab');
+    fabCollapse = document.getElementById('calcFabCollapse');
+    fabMini = document.getElementById('calcFabMini');
     dlg = document.getElementById('calcDialog');
     form = document.getElementById('calcForm');
     yearEl = document.getElementById('cfYear');
@@ -792,6 +805,23 @@
     fillSample();
 
     fab.addEventListener('click', openDialog);
+
+    if (fabCollapse) {
+      fabCollapse.addEventListener('click', function (e) {
+        e.preventDefault();
+        setFabCollapsed(true, 'mini');
+      });
+    }
+    if (fabMini) {
+      fabMini.addEventListener('click', function () {
+        setFabCollapsed(false);
+        openDialog();
+      });
+    }
+    try {
+      if (window.sessionStorage.getItem(FAB_KEY) === '1') setFabCollapsed(true);
+    } catch (e) {}
+
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) closeDialog();
     });
