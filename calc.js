@@ -435,7 +435,10 @@
     if (!customWrap) return;
     var on = isCustomInsurer();
     customWrap.hidden = !on;
-    if (customEl) customEl.setAttribute('aria-invalid', (on && !customInsurerText()) ? 'true' : 'false');
+    if (!on && customEl) {
+      customEl.classList.remove('is-empty');
+      customEl.setAttribute('aria-invalid', 'false');
+    }
     if (on && focus) customEl.focus({ preventScroll: true });
   }
 
@@ -646,7 +649,11 @@
     sampleEl.hidden = true;
     var input = readInput();
     var err = validate(input);
-    if (customEl) customEl.classList.toggle('is-empty', !!(input.customInsurer && !input.insurer));
+    var missingName = !!(input.customInsurer && !input.insurer);
+    if (customEl) {
+      customEl.classList.toggle('is-empty', missingName);
+      customEl.setAttribute('aria-invalid', missingName ? 'true' : 'false');
+    }
     if (err) {
       errorEl.textContent = err;
       errorEl.hidden = false;
@@ -950,7 +957,6 @@
 
     insurerEl.addEventListener('change', function () {
       syncInsurerCustom(true);
-      if (customEl) customEl.classList.remove('is-empty');
       if (errorEl) errorEl.hidden = true;
     });
 
@@ -958,7 +964,10 @@
       customEl.addEventListener('input', function () {
         sampleMode = false;
         sampleEl.hidden = true;
-        customEl.classList.toggle('is-empty', isCustomInsurer() && !customInsurerText());
+        if (customInsurerText()) {
+          customEl.classList.remove('is-empty');
+          customEl.setAttribute('aria-invalid', 'false');
+        }
         if (errorEl && !errorEl.hidden) errorEl.hidden = true;
       });
     }
