@@ -102,10 +102,12 @@
   var sampleMode = true;
 
   /* ---------------- DOM ---------------- */
-  var dlg, fab, fabCollapse, fabMini, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
+  var dlg, fab, fabWrap, fabCollapse, fabMini, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
     errorEl, resultEl, totalEl, totalSubEl, sampleEl, detailWrapEl, sourceEl;
   var FAB_KEY = 'calcFabCollapsed';
+  var lastTrigger = null;
+  var fabObserver = null;
 
   /* ---------------- 유틸 ---------------- */
   function norm(v) {
@@ -733,8 +735,9 @@
     if (focus === 'fab' && !collapsed) fab.focus({ preventScroll: true });
   }
 
-  function openDialog() {
+  function openDialog(trigger) {
     if (!dlg) return;
+    if (trigger && typeof trigger.focus === 'function') lastTrigger = trigger;
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
     document.documentElement.classList.add('calc-open');
@@ -747,12 +750,37 @@
     }
   }
 
+  /* 모달을 연 버튼으로 포커스 복귀 (히어로 버튼으로 열었으면 거기로) */
+  function restoreFocus() {
+    var t = lastTrigger;
+    if (!t || !document.contains(t) || t.hidden || t.offsetParent === null) {
+      t = (fab && !fab.hidden) ? fab : (fabMini && !fabMini.hidden ? fabMini : null);
+    }
+    if (t) t.focus({ preventScroll: true });
+  }
+
+  /* 히어로가 화면에서 벗어날 때만 우측 하단 플로팅 버튼 노출 */
+  function watchFabVisibility() {
+    if (!fabWrap) return;
+    var hero = document.querySelector('.hero');
+    if (!hero || !('IntersectionObserver' in window)) {
+      fabWrap.classList.remove('is-hidden');
+      return;
+    }
+    fabObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        fabWrap.classList.toggle('is-hidden', entry.isIntersecting);
+      });
+    }, { threshold: 0, rootMargin: '0px 0px 0px 0px' });
+    fabObserver.observe(hero);
+  }
+
   function closeDialog() {
     if (!dlg) return;
     if (typeof dlg.close === 'function') dlg.close();
     else dlg.removeAttribute('open');
     document.documentElement.classList.remove('calc-open');
-    if (fab) fab.focus({ preventScroll: true });
+    restoreFocus();
   }
 
   function fillSample() {
@@ -774,6 +802,7 @@
 
   function bind() {
     fab = document.getElementById('calcFab');
+    fabWrap = document.getElementById('calcFabWrap');
     fabCollapse = document.getElementById('calcFabCollapse');
     fabMini = document.getElementById('calcFabMini');
     dlg = document.getElementById('calcDialog');
@@ -804,7 +833,11 @@
     buildQuick();
     fillSample();
 
-    fab.addEventListener('click', openDialog);
+    fab.addEventListener('click', function () { openDialog(fab); });
+
+    document.querySelectorAll('[data-calc-open]').forEach(function (el) {
+      el.addEventListener('click', function () { openDialog(el); });
+    });
 
     if (fabCollapse) {
       fabCollapse.addEventListener('click', function (e) {
@@ -815,12 +848,14 @@
     if (fabMini) {
       fabMini.addEventListener('click', function () {
         setFabCollapsed(false);
-        openDialog();
+        openDialog(fabMini);
       });
     }
     try {
       if (window.sessionStorage.getItem(FAB_KEY) === '1') setFabCollapsed(true);
     } catch (e) {}
+
+    watchFabVisibility();
 
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) closeDialog();

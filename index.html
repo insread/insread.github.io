@@ -89,6 +89,18 @@
         <a class="btn btn-onnavy" href="#content">블로그·쓰레드 글 보기 <span class="arw" aria-hidden="true">↗</span></a>
       </div>
 
+      <!-- 첫 화면 메인 계산기 버튼 -->
+      <button class="hero-calc-cta" type="button" data-calc-open aria-haspopup="dialog" aria-controls="calcDialog">
+        <span class="hcc-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
+        </span>
+        <span class="hcc-copy">
+          <strong>내가 받을 수 있는 보험금은 얼마?</strong>
+          <small class="hcc-sub"><span class="hcc-sub-long">예상 수령 보험금 계산기 · 가입 내역으로 바로 확인</span><span class="hcc-sub-short">예상 수령 보험금 계산기</span></small>
+        </span>
+        <span class="hcc-arw" aria-hidden="true">→</span>
+      </button>
+
       <ul class="hero-badges" aria-label="자격과 실적">
         <li><span class="tick" aria-hidden="true">✓</span>우수인증 4년 연속</li>
         <li><span class="tick" aria-hidden="true">✓</span>연도대상 3회</li>
@@ -570,7 +582,7 @@
 </dialog>
 
 <!-- ===================== 예상 수령 보험금 계산기 (플로팅) ===================== -->
-<div class="calc-fab-wrap" id="calcFabWrap">
+<div class="calc-fab-wrap is-hidden" id="calcFabWrap">
   <button class="calc-fab" id="calcFab" type="button" aria-haspopup="dialog" aria-controls="calcDialog">
     <span class="calc-fab-ico" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
