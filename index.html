@@ -32,6 +32,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1B34'/%3E%3Cpath d='M32 12l14 5v12c0 10-6 17-14 21-8-4-14-11-14-21V17l14-5z' fill='none' stroke='%23D8B65E' stroke-width='3'/%3E%3Cpath d='M25 32l5 5 10-11' fill='none' stroke='%23D8B65E' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="assets/hero-character.jpg">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="calc.css">
 </head>
 <body>
 <a class="skip-link" href="#main">본문으로 바로 가기</a>
@@ -568,7 +569,114 @@
   </div>
 </dialog>
 
+<!-- ===================== 예상 수령 보험금 계산기 (플로팅) ===================== -->
+<button class="calc-fab" id="calcFab" type="button" aria-haspopup="dialog" aria-controls="calcDialog">
+  <span class="calc-fab-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="3.2"/><path d="M8 7.6h8M8 11.6h2.6M13.4 11.6H16M8 15.6h2.6M13.4 15.6H16"/></svg>
+  </span>
+  <span class="calc-fab-copy">
+    <strong class="fab-full">내가 받을 수 있는 보험금은 얼마?</strong>
+    <small class="fab-sub">가입 내역으로 예상 수령 금액 계산</small>
+    <strong class="fab-short">예상 수령금 계산</strong>
+  </span>
+  <span class="calc-fab-arrow" aria-hidden="true">→</span>
+</button>
+
+<dialog class="calc-dialog" id="calcDialog" aria-labelledby="calcTitle">
+  <div class="calc-shell">
+
+    <div class="calc-head">
+      <div>
+        <p class="result-kicker">예상 수령 보험금 계산기</p>
+        <h2 id="calcTitle">내가 받을 수 있는 보험금은 얼마?</h2>
+        <p class="calc-sub">가입 시기·보험사·상품·특약과 치료 내용을 고르면, 예상 수령 금액과 약관·청구 체크포인트를 정리해 드립니다. 입력한 내용은 저장하지 않습니다.</p>
+      </div>
+      <button class="calc-close" type="button" data-calc-close aria-label="계산기 닫기">✕</button>
+    </div>
+
+    <div class="calc-body">
+
+      <form class="calc-form" id="calcForm" novalidate>
+
+        <div class="calc-fields">
+        <div class="cf cf--wide">
+          <label class="cf-label" for="cfYear">1. 가입 연월</label>
+          <div class="cf-row">
+            <select id="cfYear" class="cf-select" aria-label="가입 연도"></select>
+            <select id="cfMonth" class="cf-select" aria-label="가입 월"></select>
+          </div>
+          <p class="cf-hint">보험증권에 적힌 최초 가입일 (부활했다면 부활일)</p>
+        </div>
+
+        <div class="cf">
+          <label class="cf-label" for="cfInsurer">2. 보험사</label>
+          <select id="cfInsurer" class="cf-select"></select>
+        </div>
+
+        <div class="cf">
+          <label class="cf-label" for="cfProduct">3. 가입 상품</label>
+          <select id="cfProduct" class="cf-select"></select>
+        </div>
+        </div>
+
+        <fieldset class="cf cf--wide">
+          <legend class="cf-label">4. 가입 특약 <span class="cf-label-sub">여러 개 고를 수 있습니다</span></legend>
+          <div class="cf-chips" id="cfRiders"></div>
+        </fieldset>
+
+        <div class="cf cf--wide">
+          <label class="cf-label" for="cfAmount">5. 가입 금액</label>
+          <div class="cf-amount">
+            <input id="cfAmount" class="cf-input" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 30,000,000" aria-describedby="cfAmountHint">
+            <span class="cf-unit">원</span>
+          </div>
+          <div class="cf-quick" id="cfQuick"></div>
+          <p class="cf-hint" id="cfAmountHint">특약마다 금액이 다르면 해당 담보 금액을 넣어 주세요.</p>
+        </div>
+
+        <fieldset class="cf cf--wide">
+          <legend class="cf-label">6. 치료 내용</legend>
+          <div class="cf-seg" id="cfTypes" role="radiogroup" aria-label="치료 유형"></div>
+          <label class="sr-only" for="cfDetail">치료 세부 내용</label>
+          <select id="cfDetail" class="cf-select cf-select--detail"></select>
+          <div class="cf-extra" id="cfExtra" hidden>
+            <label for="cfDaysOrRate" id="cfExtraLabel">입원일수</label>
+            <div class="cf-inline">
+              <input id="cfDaysOrRate" class="cf-input cf-input--sm" type="number" min="1" step="1" value="7">
+              <span id="cfExtraUnit">일</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <p class="calc-error" id="calcError" hidden role="alert"></p>
+
+        <div class="calc-actions">
+          <button class="btn btn-gold" type="submit">예상 수령 보험금 계산 <span class="arw" aria-hidden="true">→</span></button>
+          <button class="btn btn-ghost btn-sm" type="reset">다시 입력</button>
+        </div>
+      </form>
+
+      <aside class="calc-result" id="calcResult" aria-live="polite" aria-label="예상 수령 보험금 결과">
+        <p class="result-kicker">예상 수령 보험금</p>
+        <p class="cr-total" id="crTotal">—</p>
+        <p class="cr-total-sub" id="crTotalSub">왼쪽 항목을 고르고 <strong>예상 수령 보험금 계산</strong>을 누르면 여기에 표시됩니다.</p>
+        <p class="cr-sample" id="crSample" hidden>아래는 예시입니다. 가입하신 시기·상품으로 바꾸면 금액이 바로 다시 계산됩니다.</p>
+        <div id="crDetailWrap"></div>
+      </aside>
+
+    </div>
+
+    <div class="calc-foot">
+      <p>가입 시기·상품별 일반 약관을 기준으로 계산한 예상 수령 금액이며, 실제 지급 여부와 금액은 가입한 상품의 약관·인수 조건·청구 내용에 따릅니다. 입력값은 저장되지 않습니다.</p>
+      <p class="calc-source" id="crSource"><span class="dot" aria-hidden="true"></span>가입 시기·상품별 일반 약관 기준 안내</p>
+    </div>
+
+  </div>
+</dialog>
+
+
 <script src="app.js" defer></script>
+<script src="calc.js" defer></script>
 
 <script type="application/ld+json">
 {
