@@ -112,8 +112,8 @@
     clip-path:polygon(1.5% 10%,13% 0%,97% 5%,100% 42%,97.5% 93%,83% 100%,7% 96%,0% 58%);
     box-shadow:0 8px 18px rgba(1,27,72,.3);
   }
-  .np-label{font-size:11px;font-weight:800;line-height:1.35;letter-spacing:.01em;color:#4A3405}
-  .np-name{font-size:15.5px;font-weight:900;line-height:1.3;letter-spacing:-.02em;color:#1E1606;white-space:nowrap}
+  .np-label{font-size:11.5px;font-weight:800;line-height:1.35;letter-spacing:.01em;color:#4A3405}
+  .np-name{font-size:16px;font-weight:900;line-height:1.3;letter-spacing:-.02em;color:#1E1606;white-space:nowrap}
   .np-heart{color:#8C3B1C;font-weight:900}
   .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
   .btn{
@@ -406,8 +406,8 @@
     .name-plate{left:-12px;bottom:10px}
     .np-brush{left:-6px;right:-8px;top:-4px;bottom:-5px}
     .np-lines{padding:4px 11px 5px 9px}
-    .np-label{font-size:9.5px}
-    .np-name{font-size:13px}
+    .np-label{font-size:10.5px}
+    .np-name{font-size:14px}
     .cards,.cards.two{grid-template-columns:1fr}
     .cards .card,.cards .card:first-child{grid-column:auto}
     .card-head{padding:18px 22px;gap:14px}
