@@ -144,13 +144,11 @@
   var sampleMode = true;
 
   /* ---------------- DOM ---------------- */
-  var dlg, fab, fabWrap, fabCollapse, fabMini, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
+  var dlg, pill, card, cardClose, widget, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
     customWrap, customEl,
     errorEl, resultEl, totalEl, totalSubEl, sampleEl, detailWrapEl, sourceEl;
-  var FAB_KEY = 'calcFabCollapsed';
   var lastTrigger = null;
-  var fabObserver = null;
 
   /* ---------------- 유틸 ---------------- */
   function norm(v) {
@@ -810,18 +808,27 @@
   }
 
   /* ---------------- 이벤트 ---------------- */
-  function setFabCollapsed(collapsed, focus) {
-    if (!fab || !fabCollapse || !fabMini) return;
-    fab.hidden = !!collapsed;
-    fabCollapse.hidden = !!collapsed;
-    fabMini.hidden = !collapsed;
-    try { window.sessionStorage.setItem(FAB_KEY, collapsed ? '1' : '0'); } catch (e) {}
-    if (focus === 'mini' && collapsed) fabMini.focus({ preventScroll: true });
-    if (focus === 'fab' && !collapsed) fab.focus({ preventScroll: true });
+  /* ---------------- 알약 버튼 ↔ 웜골드 카드 ---------------- */
+  function openCard() {
+    if (!card || !pill || !widget) return;
+    card.hidden = false;
+    widget.classList.add('is-open');
+    pill.setAttribute('aria-expanded', 'true');
+    if (cardClose) cardClose.focus({ preventScroll: true });
+  }
+
+  function closeCard(focusPill) {
+    if (!card || !pill || !widget) return;
+    if (card.hidden) return;
+    card.hidden = true;
+    widget.classList.remove('is-open');
+    pill.setAttribute('aria-expanded', 'false');
+    if (focusPill) pill.focus({ preventScroll: true });
   }
 
   function openDialog(trigger) {
     if (!dlg) return;
+    closeCard(false);
     if (trigger && typeof trigger.focus === 'function') lastTrigger = trigger;
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');
@@ -835,29 +842,13 @@
     }
   }
 
-  /* 모달을 연 버튼으로 포커스 복귀 (히어로 버튼으로 열었으면 거기로) */
+  /* 모달을 연 버튼으로 포커스 복귀 (카드가 접혔으면 알약 버튼으로) */
   function restoreFocus() {
     var t = lastTrigger;
     if (!t || !document.contains(t) || t.hidden || t.offsetParent === null) {
-      t = (fab && !fab.hidden) ? fab : (fabMini && !fabMini.hidden ? fabMini : null);
+      t = pill || null;
     }
     if (t) t.focus({ preventScroll: true });
-  }
-
-  /* 히어로가 화면에서 벗어날 때만 우측 하단 플로팅 버튼 노출 */
-  function watchFabVisibility() {
-    if (!fabWrap) return;
-    var hero = document.querySelector('.hero');
-    if (!hero || !('IntersectionObserver' in window)) {
-      fabWrap.classList.remove('is-hidden');
-      return;
-    }
-    fabObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        fabWrap.classList.toggle('is-hidden', entry.isIntersecting);
-      });
-    }, { threshold: 0, rootMargin: '0px 0px 0px 0px' });
-    fabObserver.observe(hero);
   }
 
   function closeDialog() {
@@ -887,11 +878,11 @@
   }
 
   function bind() {
-    fab = document.getElementById('calcFab');
-    fabWrap = document.getElementById('calcFabWrap');
-    fabCollapse = document.getElementById('calcFabCollapse');
-    fabMini = document.getElementById('calcFabMini');
     dlg = document.getElementById('calcDialog');
+    pill = document.getElementById('calcPill');
+    card = document.getElementById('calcCard');
+    cardClose = document.getElementById('calcCardClose');
+    widget = document.getElementById('calcWidget');
     form = document.getElementById('calcForm');
     yearEl = document.getElementById('cfYear');
     monthEl = document.getElementById('cfMonth');
@@ -915,35 +906,18 @@
     sampleEl = document.getElementById('crSample');
     detailWrapEl = document.getElementById('crDetailWrap');
     sourceEl = document.getElementById('crSource');
-    if (!fab || !dlg || !form) return;
+    if (!dlg || !form) return;
 
     fillSelects();
     buildQuick();
     fillSample();
 
-    fab.addEventListener('click', function () { openDialog(fab); });
+    if (pill) pill.addEventListener('click', openCard);
+    if (cardClose) cardClose.addEventListener('click', function () { closeCard(true); });
 
     document.querySelectorAll('[data-calc-open]').forEach(function (el) {
       el.addEventListener('click', function () { openDialog(el); });
     });
-
-    if (fabCollapse) {
-      fabCollapse.addEventListener('click', function (e) {
-        e.preventDefault();
-        setFabCollapsed(true, 'mini');
-      });
-    }
-    if (fabMini) {
-      fabMini.addEventListener('click', function () {
-        setFabCollapsed(false);
-        openDialog(fabMini);
-      });
-    }
-    try {
-      if (window.sessionStorage.getItem(FAB_KEY) === '1') setFabCollapsed(true);
-    } catch (e) {}
-
-    watchFabVisibility();
 
     dlg.addEventListener('click', function (e) {
       if (e.target === dlg) closeDialog();
@@ -1041,7 +1015,9 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && dlg.open) closeDialog();
+      if (e.key !== 'Escape') return;
+      if (dlg.open) { closeDialog(); return; }
+      if (card && !card.hidden) closeCard(true);
     });
 
     loadRules();

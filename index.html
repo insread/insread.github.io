@@ -33,6 +33,9 @@
 <link rel="preload" as="image" href="assets/hero-character.jpg">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="calc.css">
 </head>
@@ -43,18 +46,28 @@
 
 <header class="hero">
   <div class="wrap hero-inner">
-    <div>
+    <div class="hero-copy">
       <p class="affil"><span class="keep">NH농협손해보험 팀장</span> · <span class="keep">메트라이프생명</span> · <span class="keep">한국투자증권</span></p>
-      <h1><span class="hero-line-1"><span class="hl1-text">보험을 읽고,</span><button class="hero-round-calc" type="button" data-calc-open aria-haspopup="dialog" aria-controls="calcDialog" aria-label="예상 수령 보험금 계산기 열기"><span class="hrc-in"><svg class="hrc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.2" y="2.4" width="15.6" height="19.2" rx="3.4"/><rect x="7.4" y="5.6" width="9.2" height="3.4" rx="1.1" fill="currentColor" stroke="none"/><circle cx="8.7" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.3" cy="12.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.7" cy="16.9" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="16.9" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.3" cy="16.9" r="1.05" fill="currentColor" stroke="none"/></svg><span class="hrc-t1">수령 보험금</span><span class="hrc-t2">계산</span></span></button></span><span class="accent">당신의 일상을 지킵니다</span></h1>
+      <h1 class="hero-title"><span class="ht-line">보험을 읽고,</span><span class="ht-line">당신의 일상을 지킵니다</span></h1>
+      <ul class="hero-pillars" aria-label="주로 다루는 네 가지 영역">
+        <li><span class="hp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19 5.8v5.5c0 4.7-3 8-7 9.5-4-1.5-7-4.8-7-9.5V5.8L12 3.2Z"/><path d="M12 8.7v6M9 11.7h6"/></svg></span>건강보험</li>
+        <li><span class="hp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 11.2C4 6.7 7.7 3.4 12 3.4s8 3.3 8.6 7.8H3.4Z"/><path d="M12 11.2v6.3a2.2 2.2 0 0 0 4.4 0"/><path d="M12 3.4V2.2"/></svg></span>노후 연금</li>
+        <li><span class="hp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.4" r="2.2"/><circle cx="6.2" cy="18" r="2.2"/><circle cx="17.8" cy="18" r="2.2"/><path d="M12 7.6v3.6M6.2 15.8v-2.6h11.6v2.6"/></svg></span>상속플랜</li>
+        <li><span class="hp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.6 20.4h16.8"/><path d="M7.2 20.4v-6.2M12 20.4V9.4M16.8 20.4V5.2"/></svg></span>자산관리</li>
+      </ul>
       <p class="lead">아프거나 일을 쉬게 되어도 지금의 일상을 <span class="keep">지킬 수 있게</span> 준비합니다. 건강할 때 미리, <span class="keep">내 보장부터 읽어보세요.</span></p>
       <p class="who"><strong>곽숙희 팀장</strong> · <span class="keep">보험 읽어주는 여자</span></p>
       <div class="hero-actions">
         <a class="btn btn-green" href="#check">내 보험 점검하기</a>
-        <a class="btn btn-outline-light" href="tel:01058983210">전화 상담 <span class="keep">010-5898-3210</span></a>
+        <a class="btn btn-outline-light btn-phone" href="tel:01058983210"><svg class="bp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 3.4h2.5l1.4 3.7-2 1.5a12 12 0 0 0 5.2 5.2l1.5-2 3.7 1.4v2.5a2.2 2.2 0 0 1-2.4 2.2A16.2 16.2 0 0 1 4.1 5.8 2.2 2.2 0 0 1 6.3 3.4Z"/></svg><span>전화 상담 <span class="keep">010-5898-3210</span></span></a>
       </div>
     </div>
     <figure class="hero-figure">
       <img src="assets/hero-character.jpg" alt="곽숙희 팀장 캐릭터 프로필" width="760" height="716">
+      <figcaption class="name-plate">
+        <span class="np-brush" aria-hidden="true"><svg viewBox="0 0 200 48" preserveAspectRatio="none" focusable="false"><defs><linearGradient id="npGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9A227" stop-opacity=".14"/><stop offset=".16" stop-color="#E7C266"/><stop offset=".7" stop-color="#D8A93B"/><stop offset="1" stop-color="#C9A227" stop-opacity=".1"/></linearGradient></defs><path d="M4 27c10-6.2 26-10.2 46-11.8 26-1.9 62-1.2 94 2.2 12 1.3 24 3.4 36 6.4-9 3.5-19 6-30 7.6-27 4-62 4.6-92 3.4-24-1-40-3.6-54-7.8Z" fill="url(#npGold)"/><path d="M7 28.6c16-5.6 76-12.2 142-7.4 18 1.4 28 3.2 38 5.4" fill="none" stroke="#7A5A14" stroke-opacity=".26" stroke-width="1.3"/></svg></span>
+        <span class="np-lines"><span class="np-label">보험 읽어주는 여자</span><span class="np-name">곽숙희 <span class="np-heart" aria-hidden="true">♡</span></span></span>
+      </figcaption>
     </figure>
   </div>
 </header>
@@ -322,29 +335,28 @@
 </footer>
 
 
-<!-- 플로팅 수령 보험금 계산 버튼 (상담 연결 없음 — 계산만) -->
-<div class="float-wrap is-hidden" id="calcFabWrap">
-  <button type="button" class="float-calc" id="calcFab" aria-haspopup="dialog" aria-controls="calcDialog" aria-label="수령 보험금 조회 열기">
-    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="2.5" width="14" height="19" rx="2.5" stroke="#011B48" stroke-width="1.8"></rect>
-      <rect x="8" y="5.5" width="8" height="3.4" rx="1" fill="#011B48"></rect>
-      <circle cx="8.6" cy="12.4" r="1.15" fill="#011B48"></circle><circle cx="12" cy="12.4" r="1.15" fill="#011B48"></circle><circle cx="15.4" cy="12.4" r="1.15" fill="#011B48"></circle>
-      <circle cx="8.6" cy="15.8" r="1.15" fill="#011B48"></circle><circle cx="12" cy="15.8" r="1.15" fill="#011B48"></circle><circle cx="15.4" cy="15.8" r="1.15" fill="#0E5A46"></circle>
-    </svg>
-    <span class="fc-text">
-      <span class="fc-small">내가 아프면 얼마 나올까?</span>
-      <span class="fc-main">수령 보험금 조회</span>
-    </span>
+<!-- 플로팅 보험금 계산: 가로형 알약 → 웜골드 카드 → 계산기 모달 (상담 연결 없음 — 계산만) -->
+<div class="calc-widget" id="calcWidget">
+  <button type="button" class="calc-pill" id="calcPill" aria-expanded="false" aria-controls="calcCard">
+    <svg class="cp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="2.6" width="14.8" height="18.8" rx="2.6"/><rect x="7.6" y="5.6" width="8.8" height="3.2" rx="1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.8" r="1.05" fill="currentColor" stroke="none"/></svg>
+    <span class="cp-text">보험금 계산</span>
   </button>
-  <button type="button" class="float-min" id="calcFabCollapse" aria-label="계산 버튼 접기" title="작게 접기">×</button>
-  <button type="button" class="float-mini" id="calcFabMini" aria-label="수령 보험금 조회 열기" title="계산기 열기" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="#011B48" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="5" y="2.5" width="14" height="19" rx="2.5"></rect>
-      <rect x="8" y="5.5" width="8" height="3.4" rx="1" fill="#011B48" stroke="none"></rect>
-      <circle cx="8.6" cy="12.4" r="1.15" fill="#011B48" stroke="none"></circle><circle cx="12" cy="12.4" r="1.15" fill="#011B48" stroke="none"></circle><circle cx="15.4" cy="12.4" r="1.15" fill="#011B48" stroke="none"></circle>
-      <circle cx="8.6" cy="15.8" r="1.15" fill="#011B48" stroke="none"></circle><circle cx="12" cy="15.8" r="1.15" fill="#011B48" stroke="none"></circle><circle cx="15.4" cy="15.8" r="1.15" fill="#0E5A46" stroke="none"></circle>
-    </svg>
-  </button>
+  <div class="calc-card" id="calcCard" hidden aria-label="보험금 계산 안내">
+    <button type="button" class="calc-card-close" id="calcCardClose" aria-label="닫고 알약 버튼으로 접기">×</button>
+    <p class="cc-kicker">청구 전에 금액부터 확인</p>
+    <p class="cc-example">예: 담낭염 로봇수술 + 3일 입원,<br>내 보험은 얼마?</p>
+    <ol class="cc-steps">
+      <li><span class="cs-n" aria-hidden="true">1</span>보험 정보 입력</li>
+      <li class="cs-arw" aria-hidden="true">→</li>
+      <li><span class="cs-n" aria-hidden="true">2</span>담보 확인</li>
+      <li class="cs-arw" aria-hidden="true">→</li>
+      <li><span class="cs-n" aria-hidden="true">3</span>예상금액</li>
+    </ol>
+    <button type="button" class="cc-go" data-calc-open aria-haspopup="dialog" aria-controls="calcDialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="2.6" width="14.8" height="18.8" rx="2.6"/><rect x="7.6" y="5.6" width="8.8" height="3.2" rx="1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.8" r="1.05" fill="currentColor" stroke="none"/></svg>
+      보험금 계산하기
+    </button>
+  </div>
 </div>
 
 <dialog class="calc-dialog" id="calcDialog" aria-labelledby="calcTitle">
