@@ -94,27 +94,37 @@
     width:100%;height:auto;aspect-ratio:760/716;object-fit:cover;object-position:center;
     border-radius:18px;
   }
-  /* 서명 이름표 — 금색 붓 + '보험 읽어주는 여자 곽숙희 ♡'
-     캐릭터 왼쪽팔(아래 왼쪽) 쪽에 작게, 얼굴을 가리지 않게.
-     잘림이 없도록 figure는 overflow를 열어 두고 이름표를 위로 올립니다. */
+  /* 서명 이름표 — 금색 붓터치(사선 리본) + 손글씨 '보험 읽어주는 여자 / 곽숙희 ♡'
+     캐릭터의 오른쪽 아래(보는 기준 우하단)에, 얼굴을 가리지 않게 작게.
+     잘림이 없도록 figure는 overflow를 열어 두고 이름표가 사진 밖으로 살짝 걸치게 둡니다. */
   .name-plate{
-    position:absolute;left:-18px;bottom:14px;z-index:3;
+    position:absolute;right:24px;bottom:14px;z-index:3;
     display:flex;align-items:flex-end;overflow:visible;pointer-events:none;
+    transform:rotate(-2.6deg);transform-origin:right bottom;
   }
-  /* 금색 붓 자국 — 이름표 뒤로 살짝 흘러나오게 */
-  .np-brush{position:absolute;left:-7px;right:-9px;top:-5px;bottom:-6px;z-index:0}
-  .np-brush svg{width:100%;height:100%;display:block}
+  /* 금색 붓 자국 — 이름표 뒤로 살짝 흘러나오게 (살짝 우상향) */
+  .np-brush{
+    position:absolute;left:-30px;right:-28px;top:-12px;bottom:-12px;z-index:0;
+    filter:drop-shadow(0 6px 10px rgba(1,27,72,.34));
+  }
+  .np-brush svg{width:100%;height:100%;display:block;overflow:visible}
   .np-lines{
-    position:relative;z-index:1;display:flex;flex-direction:column;gap:0;
-    padding:5px 13px 6px 11px;
-    background:linear-gradient(135deg,#FAE9BE 0%,#EDC96F 46%,#DCA83C 100%);
-    border-radius:5px 13px 6px 15px;
-    clip-path:polygon(1.5% 10%,13% 0%,97% 5%,100% 42%,97.5% 93%,83% 100%,7% 96%,0% 58%);
-    box-shadow:0 8px 18px rgba(1,27,72,.3);
+    position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;
+    padding:1px 6px 2px 5px;
   }
-  .np-label{font-size:11.5px;font-weight:800;line-height:1.35;letter-spacing:.01em;color:#4A3405}
-  .np-name{font-size:16px;font-weight:900;line-height:1.3;letter-spacing:-.02em;color:#1E1606;white-space:nowrap}
-  .np-heart{color:#8C3B1C;font-weight:900}
+  /* 손글씨 웹폰트 — Nanum Pen Script (없으면 Gaegu·명조로 대체) */
+  .np-label{
+    font-family:"Nanum Pen Script","Gaegu","Noto Serif KR",cursive;
+    font-size:17px;font-weight:400;line-height:1.06;letter-spacing:.005em;color:#4A3405;
+    text-shadow:0 1px 0 rgba(255,244,214,.55);
+  }
+  .np-name{
+    font-family:"Nanum Pen Script","Gaegu","Noto Serif KR",cursive;
+    align-self:center;
+    font-size:25px;font-weight:400;line-height:1;letter-spacing:.005em;color:#1E1606;white-space:nowrap;
+    text-shadow:0 1px 0 rgba(255,244,214,.5);
+  }
+  .np-heart{color:#8C3B1C;font-weight:400}
   .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
@@ -407,11 +417,13 @@
     .hero-pillars li{font-size:15.5px}
     .hp-ico{width:31px;height:31px}
     .hp-ico svg{width:18px;height:18px}
-    .name-plate{left:-12px;bottom:10px}
-    .np-brush{left:-6px;right:-8px;top:-4px;bottom:-5px}
-    .np-lines{padding:4px 11px 5px 9px}
-    .np-label{font-size:10.5px}
-    .np-name{font-size:14px}
+    /* 캐릭터는 왼쪽으로, 이름표는 사진 우하단에 — 우하단 고정 '보험금 계산' 알약과 겹치지 않게 */
+    .hero-figure{width:min(200px,56vw);justify-self:start;margin-left:0}
+    .name-plate{left:auto;right:14px;bottom:16px}
+    .np-brush{left:-16px;right:-18px;top:-10px;bottom:-10px}
+    .np-lines{padding:1px 4px 1px 3px}
+    .np-label{font-size:13px}
+    .np-name{font-size:18px}
     .cards,.cards.two{grid-template-columns:1fr}
     .cards .card,.cards .card:first-child{grid-column:auto}
     .card-head{padding:18px 22px;gap:14px}
