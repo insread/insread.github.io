@@ -125,6 +125,10 @@
   .btn-green{background:var(--green);color:var(--white)}
   .btn-outline-light{background:transparent;color:var(--white);border-color:var(--white)}
   .btn-outline-navy{background:var(--white);color:var(--navy);border-color:var(--navy)}
+  /* 카카오톡 오픈채팅 상담 버튼 — 카카오 옐로, 네이비 글자 */
+  .btn-kakao{background:#FEE500;color:#1A1200;border-color:#FEE500;font-weight:800}
+  .btn-kakao:hover{background:#F5DE00;border-color:#F5DE00}
+  .kp-ico{width:21px;height:21px;flex:0 0 auto}
   .btn:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{
     outline:3px solid var(--gold-bright);outline-offset:2px;
   }
