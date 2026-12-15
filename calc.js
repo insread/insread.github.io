@@ -69,6 +69,9 @@
   /* 보험사 목록에 없는 회사를 고를 때 쓰는 값 (실제 보험사명과 겹치지 않게) */
   var CUSTOM_INSURER = '__custom__';
 
+  /* 자사 상품 목록을 쓰는 보험사 — 이 보험사만 NH 전용 상품명을 고를 수 있습니다 */
+  var NH_INSURER = 'NH농협손해보험';
+
   /*
     보험사 목록 — 생명보험협회·손해보험협회 현행 공식 사명 기준(2026-12 확인).
     · value 는 기준표(구글 시트) '보험사' 열과 같은 철자를 씁니다(규칙 매칭용).
@@ -114,6 +117,8 @@
     ],
     products: ['NH헤아림 3.10.10', 'NH가성비굿', 'NH5.10.5 굿플러스', '종합건강보험',
       '어린이보험', '종신·정기보험'],
+    /* NH농협손해보험이 아닌 보험사를 골랐을 때 보여 주는 상품 목록 */
+    productsOther: ['종합건강보험', '어린이보험', '종신·정기보험'],
     riders: ['암진단비', '뇌혈관질환 진단비', '뇌졸중·뇌출혈 진단비', '허혈성심장질환 진단비',
       '급성심근경색증 진단비', '질병수술비', '암수술비', '질병입원일당', '질병통원비', '후유장해'],
     types: ['진단', '수술', '입원', '통원', '후유장해'],
@@ -147,8 +152,11 @@
   var dlg, pill, card, cardClose, widget, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
     customWrap, customEl,
-    errorEl, resultEl, totalEl, totalSubEl, sampleEl, detailWrapEl, sourceEl;
+    errorEl, resultEl, totalEl, totalSubEl, sampleEl, staleEl, detailWrapEl, sourceEl;
   var lastTrigger = null;
+  var FIXES = [];
+  var hasCalc = false;
+  var calcTimer = null;
 
   /* ---------------- 유틸 ---------------- */
   function norm(v) {
@@ -450,6 +458,21 @@
     insurerEl.innerHTML = html;
   }
 
+  /* 보험사에 맞는 상품 목록만 보여 줍니다(NH농협손해보험 = 자사 상품, 그 밖 = 일반 상품 종류) */
+  function productList() {
+    return (insurerEl && norm(insurerEl.value) === norm(NH_INSURER))
+      ? CATALOG.products : CATALOG.productsOther;
+  }
+
+  function fillProducts(keep) {
+    if (!productEl) return;
+    var list = productList();
+    var prev = keep == null ? productEl.value : keep;
+    productEl.innerHTML = list.map(function (v) { return opt(v); }).join('');
+    if (prev && list.indexOf(prev) !== -1) productEl.value = prev;
+    else productEl.selectedIndex = 0;
+  }
+
   function fillSelects() {
     var now = new Date();
     var thisYear = now.getFullYear();
@@ -459,7 +482,7 @@
     yearEl.innerHTML = years.join('');
     monthEl.innerHTML = months.join('');
     fillInsurers();
-    productEl.innerHTML = CATALOG.products.map(function (v) { return opt(v); }).join('');
+    fillProducts();
 
     ridersEl.innerHTML = CATALOG.riders.map(function (v) {
       return '<label class="cf-chip"><input type="checkbox" name="cfRider" value="' + esc(v) + '"><span>' +
@@ -643,8 +666,196 @@
     });
   }
 
-  function runCalc() {
+  /* ---------------- 금액이 안 나올 때: 이유 찾기 + 바로 바꿔 계산 ---------------- */
+  /* 한 항목만 빼고 맞춰 봤을 때 걸리는 규칙 수 — 어느 항목 때문에 막혔는지 찾는 데 씁니다 */
+  function relaxMatchCount(input, relax) {
+    var n = 0;
+    input.riders.forEach(function (rider) {
+      RULES.forEach(function (r) {
+        if (relax !== 'rider' && norm(r['가입특약']) !== norm(rider)) return;
+        if (relax !== 'insurer' && !matchInsurer(r['보험사'], input.insurer)) return;
+        if (relax !== 'product' && !matchProduct(r['가입상품_키워드'], input.product)) return;
+        if (relax !== 'period' && !inPeriod(input.date, r)) return;
+        if (relax !== 'type' && !listHas(r['치료유형'], input.type)) return;
+        if (relax !== 'detail' && !listHas(r['치료세부내용'], input.detail)) return;
+        n++;
+      });
+    });
+    return n;
+  }
+
+  function emptyReason(input) {
+    if (!RULES.length) return '지급 기준표를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';
+    var riderExists = input.riders.some(function (rider) {
+      return RULES.some(function (r) { return norm(r['가입특약']) === norm(rider); });
+    });
+    if (!riderExists) {
+      return '고르신 특약의 지급 기준이 기준표에 아직 없습니다.';
+    }
+    if (relaxMatchCount(input, 'period') > 0) {
+      return '가입 시기 ' + esc(input.year + '년 ' + Number(input.month) + '월') +
+        '에 맞는 기준이 없습니다. 지금 기준표에는 공통 기준 2000~2025년 가입분과 NH농협손해보험 2026년 가입분이 들어 있습니다.';
+    }
+    if (relaxMatchCount(input, 'product') > 0) {
+      return '고르신 상품(' + esc(input.product) + ')에 맞는 기준이 없습니다. 상품명이 아니라 종류(종합건강보험·어린이보험·종신·정기보험)로 찾습니다.';
+    }
+    if (relaxMatchCount(input, 'insurer') > 0) {
+      return '지금은 NH농협손해보험과 공통 기준만 등록되어 있어 ' + esc(input.insurer) + ' 기준이 없습니다.';
+    }
+    if (relaxMatchCount(input, 'type') > 0) {
+      return '치료 유형 ' + esc(input.type) + '에 맞는 지급 기준이 없습니다.';
+    }
+    if (relaxMatchCount(input, 'detail') > 0) {
+      return '치료 세부 내용 ' + esc(input.detail) + '에 맞는 지급 기준이 없습니다.';
+    }
+    return '선택하신 조건과 맞는 지급 기준이 기준표에 아직 없습니다.';
+  }
+
+  function cloneInput(input, changes) {
+    var c = {};
+    for (var k in input) {
+      if (Object.prototype.hasOwnProperty.call(input, k)) c[k] = input[k];
+    }
+    if (changes.insurer != null) { c.insurer = changes.insurer; c.customInsurer = false; }
+    if (changes.product != null) c.product = changes.product;
+    if (changes.year != null) {
+      c.year = changes.year; c.month = changes.month;
+      c.date = ym(changes.year + '-' + changes.month);
+    }
+    if (changes.type != null) c.type = changes.type;
+    if (changes.detail != null) c.detail = changes.detail;
+    return c;
+  }
+
+  function inputHasRules(input) {
+    for (var i = 0; i < input.riders.length; i++) {
+      if (rulesFor(input.riders[i], input).length) return true;
+    }
+    return false;
+  }
+
+  var FIX_DATES = [['2025', '12'], ['2019', '6'], ['2026', '6']];
+
+  function fixLabel(changes) {
+    var has = function (k) { return changes[k] != null; };
+    var dateText = has('year') ? changes.year + '년 ' + Number(changes.month) + '월' : '';
+    if (has('year') && !has('product') && !has('insurer') && !has('type')) {
+      return '가입 시기를 ' + dateText + '로 바꿔 계산';
+    }
+    if (!has('year') && has('product') && !has('insurer') && !has('type')) {
+      return '상품을 ' + changes.product + '으로 바꿔 계산';
+    }
+    if (!has('year') && !has('product') && has('insurer') && !has('type')) {
+      return '보험사를 ' + changes.insurer + '으로 바꿔 계산';
+    }
+    if (!has('year') && !has('product') && !has('insurer') && has('type')) {
+      return '치료 유형을 ' + changes.type + '로 바꿔 계산';
+    }
+    var parts = [];
+    if (has('insurer')) parts.push('보험사 ' + changes.insurer);
+    if (has('product')) parts.push('상품 ' + changes.product);
+    if (has('year')) parts.push('가입 시기 ' + dateText);
+    if (has('type')) parts.push('치료 유형 ' + changes.type);
+    return parts.join(' · ') + ' — 이 조건으로 계산';
+  }
+
+  /* 몇 항목만 바꾸면 바로 금액이 나오는지 찾아 둡니다(바꾸는 항목이 적은 순서) */
+  function fixCandidates(input) {
+    var out = [], seen = {};
+    var insurerOpts = [input.insurer];
+    if (norm(input.insurer) !== norm(NH_INSURER)) insurerOpts.push(NH_INSURER);
+    var productOpts = [input.product];
+    CATALOG.products.concat(CATALOG.productsOther).forEach(function (p) {
+      if (productOpts.indexOf(p) === -1) productOpts.push(p);
+    });
+    var dateOpts = [{ year: input.year, month: input.month }];
+    FIX_DATES.forEach(function (d) {
+      if (!(d[0] === input.year && String(Number(d[1])) === String(Number(input.month)))) {
+        dateOpts.push({ year: d[0], month: d[1] });
+      }
+    });
+    var typeOpts = [input.type];
+    CATALOG.types.forEach(function (t) { if (t !== input.type) typeOpts.push(t); });
+
+    var scored = [];
+    dateOpts.forEach(function (dt) {
+      productOpts.forEach(function (prod) {
+        insurerOpts.forEach(function (ins) {
+          typeOpts.forEach(function (tp) {
+            var changes = {}, score = 0;
+            if (norm(ins) !== norm(input.insurer)) { changes.insurer = ins; score++; }
+            if (prod !== input.product) { changes.product = prod; score++; }
+            if (dt.year !== input.year || String(Number(dt.month)) !== String(Number(input.month))) {
+              changes.year = dt.year; changes.month = dt.month; score++;
+            }
+            if (tp !== input.type) {
+              var pool = detailPool({ type: tp, riders: input.riders });
+              if (!pool.length) return;
+              changes.type = tp; score++;
+              var md = pool.indexOf(input.detail) !== -1 ? input.detail : pool[0];
+              if (md !== input.detail) changes.detail = md;
+            }
+            if (!score) return;
+            if (!inputHasRules(cloneInput(input, changes))) return;
+            scored.push({ score: score, changes: changes, label: fixLabel(changes) });
+          });
+        });
+      });
+    });
+    scored.sort(function (a, b) {
+      var ka = a.score + (a.changes.insurer != null ? 10 : 0);
+      var kb = b.score + (b.changes.insurer != null ? 10 : 0);
+      return ka - kb;
+    });
+    var bestKey = scored.length
+      ? scored[0].score + (scored[0].changes.insurer != null ? 10 : 0) : 0;
+    scored.forEach(function (c) {
+      /* 가장 적게 바꾸는 방법만 안내하고, 같은 종류의 변경은 한 번만 보여 줍니다 */
+      if (out.length >= 2) return;
+      if (c.score + (c.changes.insurer != null ? 10 : 0) > bestKey) return;
+      var kind = Object.keys(c.changes).sort().join('+');
+      if (seen[kind]) return;
+      seen[kind] = true;
+      out.push(c);
+    });
+    return out;
+  }
+
+  /* 고른 제안을 폼에 그대로 넣고 다시 계산 */
+  function applyFix(fix) {
+    var c = fix && fix.changes;
+    if (!c) return;
+    sampleMode = false;
     sampleEl.hidden = true;
+    if (c.insurer != null) {
+      insurerEl.value = c.insurer;
+      syncInsurerCustom();
+      fillProducts();
+    }
+    if (c.product != null) productEl.value = c.product;
+    if (c.year != null) { yearEl.value = c.year; monthEl.value = c.month; }
+    if (c.type != null) {
+      Array.prototype.slice.call(typesEl.querySelectorAll('input[name="cfType"]')).forEach(function (el) {
+        el.checked = norm(el.value) === norm(c.type);
+      });
+      refreshDetails();
+      refreshExtra();
+      buildQuick();
+    }
+    if (c.detail != null) detailEl.value = c.detail;
+    runCalc();
+  }
+
+  /* 한 번 계산한 뒤에는 항목을 바꾸면 바로 다시 계산합니다(입력 중에는 잠시 기다렸다가) */
+  function scheduleCalc(delay) {
+    if (!hasCalc) return;
+    window.clearTimeout(calcTimer);
+    calcTimer = window.setTimeout(function () { runCalc(true); }, delay == null ? 140 : delay);
+  }
+
+  function runCalc(auto) {
+    sampleEl.hidden = true;
+    if (staleEl && !auto) staleEl.hidden = true;
     var input = readInput();
     var err = validate(input);
     var missingName = !!(input.customInsurer && !input.insurer);
@@ -653,11 +864,18 @@
       customEl.setAttribute('aria-invalid', missingName ? 'true' : 'false');
     }
     if (err) {
+      /* 조건을 바꾸는 중(자동 재계산)에는 오류창 대신 '다시 계산' 안내만 보입니다 */
+      if (auto) {
+        if (staleEl) staleEl.hidden = false;
+        return;
+      }
       errorEl.textContent = err;
       errorEl.hidden = false;
       return;
     }
     errorEl.hidden = true;
+    if (staleEl) staleEl.hidden = true;
+    hasCalc = true;
 
     var ctx = { '가입금액': input.amount, '입원일수': input.days, '장해율': input.rate };
     var rows = [];
@@ -694,7 +912,8 @@
       });
     });
 
-    renderResult({ input: input, rows: rows, total: total, refs: refs, missed: missed });
+    renderResult({ input: input, rows: rows, total: total, refs: refs, missed: missed,
+      fixes: rows.length ? [] : fixCandidates(input) });
     scrollToResult();
   }
 
@@ -723,11 +942,33 @@
         '<br>' + esc(state.input.insurer) + ' · ' + esc(state.input.product) + ' · ' +
         esc(state.input.type) + ' ' + esc(state.input.detail);
     } else {
-      totalEl.textContent = '해당 없음';
-      totalSubEl.innerHTML = '선택한 조건에서 지급되는 담보를 찾지 못했습니다. 특약과 치료 내용을 바꿔 보세요.';
+      totalEl.textContent = '기준표에 없음';
+      totalSubEl.innerHTML = emptyReason(state.input);
     }
 
     var html = '';
+
+    /* 금액이 나오지 않을 때: 이유는 위에 한 줄로, 바로 고칠 수 있는 버튼을 먼저 보여 줍니다 */
+    FIXES = state.fixes || [];
+    if (!state.rows.length) {
+      html += '<div class="cr-fix">';
+      html += '<p class="cr-fix-lead">이렇게 바꾸면 바로 계산됩니다</p>';
+      if (FIXES.length) {
+        html += '<div class="cr-fix-btns">';
+        FIXES.forEach(function (f, i) {
+          html += '<button type="button" class="cr-fix-btn" data-calc-fix="' + i + '">' +
+            esc(f.label) + '</button>';
+        });
+        html += '</div>';
+        html += '<p class="cr-fix-note">누르면 그 조건으로 바꿔 바로 다시 계산합니다.</p>';
+      } else {
+        html += '<p class="cr-empty">가입 시기·보험사·상품을 조금 바꿔 다시 계산해 보세요.</p>';
+      }
+      if (state.input.customInsurer) {
+        html += '<p class="cr-warn">직접 입력한 보험사는 공통 일반 약관으로 계산합니다. 공통 기준표에 없는 가입 시기·상품이면 금액이 나오지 않습니다.</p>';
+      }
+      html += '</div>';
+    }
 
     if (state.rows.length) {
       html += '<p class="cr-label">담보별 예상 수령 금액</p><ul class="cr-rows">';
@@ -789,17 +1030,10 @@
       html += '</ul>';
     }
 
-    if (state.missed.length) {
+    if (state.missed.length && state.rows.length) {
       html += '<p class="cr-label">확인 필요</p><ul class="cr-notes">';
       html += '<li>' + esc(state.missed.join(', ')) + ' — 선택한 치료 유형(' + esc(state.input.type) +
         ')에 해당하는 지급 기준이 없습니다. 이 특약의 지급 사유를 약관에서 확인해 주세요.</li></ul>';
-    }
-
-    if (!state.rows.length) {
-      html += '<p class="cr-empty"><strong>조건을 조금 바꿔 보세요.</strong> 가입 시기·보험사·상품에 따라 적용되는 기준이 달라집니다.</p>';
-      if (state.input.customInsurer) {
-        html += '<p class="cr-warn">직접 입력한 보험사는 공통 일반 약관으로 계산합니다. 공통 기준표에 없는 가입 시기·상품이면 금액이 나오지 않습니다.</p>';
-      }
     }
 
     html += '<p class="cr-empty cr-foot">예상 금액이며, 실제 지급은 약관·인수 조건·청구 내용에 따릅니다.</p>';
@@ -904,6 +1138,7 @@
     totalEl = document.getElementById('crTotal');
     totalSubEl = document.getElementById('crTotalSub');
     sampleEl = document.getElementById('crSample');
+    staleEl = document.getElementById('crStale');
     detailWrapEl = document.getElementById('crDetailWrap');
     sourceEl = document.getElementById('crSource');
     if (!dlg || !form) return;
@@ -931,7 +1166,14 @@
 
     insurerEl.addEventListener('change', function () {
       syncInsurerCustom(true);
+      /* 보험사를 바꾸면 그 보험사에 있는 상품 목록으로 다시 채웁니다
+         (예: 삼성화재를 고르면 NH 전용 상품명이 사라지고 종합건강보험 등이 남습니다) */
+      fillProducts();
+      refreshDetails();
+      refreshExtra();
+      buildQuick();
       if (errorEl) errorEl.hidden = true;
+      scheduleCalc();
     });
 
     if (customEl) {
@@ -943,6 +1185,7 @@
           customEl.setAttribute('aria-invalid', 'false');
         }
         if (errorEl && !errorEl.hidden) errorEl.hidden = true;
+        scheduleCalc(450);
       });
     }
 
@@ -952,6 +1195,7 @@
       refreshTypes();
       refreshDetails();
       refreshExtra();
+      scheduleCalc();
     });
 
     typesEl.addEventListener('change', function () {
@@ -960,6 +1204,7 @@
       refreshDetails();
       refreshExtra();
       buildQuick();
+      scheduleCalc();
     });
 
     quickEl.addEventListener('click', function (e) {
@@ -968,6 +1213,7 @@
       amountEl.value = comma(parseInt(btn.getAttribute('data-amount'), 10));
       sampleMode = false;
       sampleEl.hidden = true;
+      scheduleCalc();
     });
 
     amountEl.addEventListener('input', function () {
@@ -975,18 +1221,27 @@
       amountEl.value = digits ? comma(parseInt(digits, 10)) : '';
       sampleMode = false;
       sampleEl.hidden = true;
+      scheduleCalc(500);
     });
 
     [yearEl, monthEl, insurerEl, productEl, detailEl].forEach(function (el) {
       el.addEventListener('change', function () {
         sampleMode = false;
         sampleEl.hidden = true;
+        scheduleCalc();
       });
     });
 
     extraEl.addEventListener('input', function () {
       sampleMode = false;
       sampleEl.hidden = true;
+      scheduleCalc(400);
+    });
+
+    detailWrapEl.addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('button[data-calc-fix]') : null;
+      if (!btn) return;
+      applyFix(FIXES[parseInt(btn.getAttribute('data-calc-fix'), 10)]);
     });
 
     form.addEventListener('submit', function (e) {
@@ -998,6 +1253,8 @@
     form.addEventListener('reset', function () {
       window.setTimeout(function () {
         sampleMode = false;
+        hasCalc = false;
+        if (staleEl) staleEl.hidden = true;
         sampleEl.hidden = true;
         errorEl.hidden = true;
         totalEl.classList.add('is-empty');
