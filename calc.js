@@ -183,6 +183,12 @@
   }
 
   function manText(n) {
+    if (!n) return null;
+    if (n >= 100000000 && n % 10000 === 0) {
+      var eok = Math.floor(n / 100000000);
+      var rest = Math.round((n % 100000000) / 10000);
+      return comma(eok) + '억' + (rest ? ' ' + comma(rest) + '만원' : '원');
+    }
     if (n >= 10000 && n % 10000 === 0) return comma(n / 10000) + '만원';
     return null;
   }
