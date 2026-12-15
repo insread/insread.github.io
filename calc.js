@@ -1002,7 +1002,7 @@
         errorEl.hidden = true;
         totalEl.classList.add('is-empty');
         totalEl.textContent = '—';
-        totalSubEl.innerHTML = '왼쪽 항목을 고르고 <strong>예상 수령 보험금 계산</strong>을 누르면 여기에 표시됩니다.';
+        totalSubEl.innerHTML = '왼쪽 항목을 고르고 <strong>수령예상 보험금 계산</strong>을 누르면 여기에 표시됩니다.';
         detailWrapEl.innerHTML = '';
         refreshTypes();
         refreshDetails();

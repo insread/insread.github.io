@@ -142,11 +142,6 @@
     box-shadow:0 10px 24px -14px rgba(1,27,72,.7),inset 0 1px 0 rgba(255,255,255,.7);
   }
   .btn-threads:hover{background:linear-gradient(140deg,#FAEFCD 0%,#EFCE78 46%,#DFAF46 100%);border-color:rgba(1,27,72,.32)}
-  .btn-threads .th-at{
-    display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
-    width:23px;height:23px;border-radius:50%;
-    background:var(--navy);color:#F8E9BE;font-size:15px;font-weight:900;line-height:1;letter-spacing:0;
-  }
   .btn:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{
     outline:3px solid var(--gold-bright);outline-offset:2px;
   }
@@ -425,7 +420,7 @@
     .hero-pillars li{font-size:15.5px}
     .hp-ico{width:31px;height:31px}
     .hp-ico svg{width:18px;height:18px}
-    /* 캐릭터는 왼쪽으로, 이름표는 사진 우하단에 — 우하단 고정 '보험금 계산' 알약과 겹치지 않게 */
+    /* 캐릭터는 왼쪽으로, 이름표는 사진 우하단에 — 우하단 고정 '수령예상 보험금' 알약과 겹치지 않게 */
     .hero-figure{width:min(200px,56vw);justify-self:start;margin-left:0}
     .name-plate{left:auto;right:14px;bottom:16px}
     .np-brush{left:-16px;right:-18px;top:-10px;bottom:-10px}

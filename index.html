@@ -60,7 +60,7 @@
       <div class="hero-actions">
         <a class="btn btn-green" href="#check">내 보험 점검하기</a>
         <a class="btn btn-outline-light btn-phone" href="tel:01058983210"><svg class="bp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.3 3.4h2.5l1.4 3.7-2 1.5a12 12 0 0 0 5.2 5.2l1.5-2 3.7 1.4v2.5a2.2 2.2 0 0 1-2.4 2.2A16.2 16.2 0 0 1 4.1 5.8 2.2 2.2 0 0 1 6.3 3.4Z"/></svg><span>전화 상담 <span class="keep">010-5898-3210</span></span></a>
-        <a class="btn btn-threads" href="https://www.threads.com/@ins_read" target="_blank" rel="noopener noreferrer" title="쓰레드 @ins_read에서 글 보기"><span class="th-at" aria-hidden="true">@</span><span>쓰레드 보기</span></a>
+        <a class="btn btn-threads" href="https://www.threads.com/@ins_read" target="_blank" rel="noopener noreferrer" title="쓰레드 @ins_read에서 글 보기"><span>쓰레드 @ins_read</span></a>
       </div>
     </div>
     <figure class="hero-figure">
@@ -337,7 +337,7 @@
       </div>
       <div class="cta-btns">
         <a class="btn btn-green" href="tel:01058983210">전화 상담 <span class="keep">010-5898-3210</span></a>
-        <a class="btn btn-threads" href="https://www.threads.com/@ins_read" target="_blank" rel="noopener noreferrer" title="쓰레드 @ins_read에서 글 보기"><span class="th-at" aria-hidden="true">@</span><span>쓰레드 보기</span></a>
+        <a class="btn btn-threads" href="https://www.threads.com/@ins_read" target="_blank" rel="noopener noreferrer" title="쓰레드 @ins_read에서 글 보기"><span>쓰레드 @ins_read</span></a>
       </div>
     </div>
   </section>
@@ -359,9 +359,9 @@
 <div class="calc-widget" id="calcWidget">
   <button type="button" class="calc-pill" id="calcPill" aria-expanded="false" aria-controls="calcCard">
     <svg class="cp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="2.6" width="14.8" height="18.8" rx="2.6"/><rect x="7.6" y="5.6" width="8.8" height="3.2" rx="1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.8" r="1.05" fill="currentColor" stroke="none"/></svg>
-    <span class="cp-text">보험금 계산</span>
+    <span class="cp-text">수령예상 보험금</span>
   </button>
-  <div class="calc-card" id="calcCard" hidden aria-label="보험금 계산 안내">
+  <div class="calc-card" id="calcCard" hidden aria-label="수령예상 보험금 안내">
     <button type="button" class="calc-card-close" id="calcCardClose" aria-label="닫고 알약 버튼으로 접기">×</button>
     <p class="cc-kicker">청구 전에 금액부터 확인</p>
     <p class="cc-example">예: 담낭염 로봇수술 + 3일 입원,<br>내 보험은 얼마?</p>
@@ -384,7 +384,7 @@
 
     <div class="calc-head">
       <div>
-        <p class="result-kicker">예상 수령 보험금 계산기</p>
+        <p class="result-kicker">수령예상 보험금 계산기</p>
         <h2 id="calcTitle">내가 받을 수 있는 보험금은 얼마?</h2>
         <p class="calc-sub">가입 시기·보험사·상품·특약과 치료 내용을 고르면, 예상 수령 금액과 약관·청구 체크포인트를 정리해 드립니다. 입력한 내용은 저장하지 않습니다.</p>
       </div>
@@ -455,15 +455,15 @@
         <p class="calc-error" id="calcError" hidden role="alert"></p>
 
         <div class="calc-actions">
-          <button class="btn btn-gold" type="submit">예상 수령 보험금 계산 <span class="arw" aria-hidden="true">→</span></button>
+          <button class="btn btn-gold" type="submit">수령예상 보험금 계산 <span class="arw" aria-hidden="true">→</span></button>
           <button class="btn btn-ghost btn-sm" type="reset">다시 입력</button>
         </div>
       </form>
 
       <aside class="calc-result" id="calcResult" aria-live="polite" aria-label="예상 수령 보험금 결과">
-        <p class="result-kicker">예상 수령 보험금</p>
+        <p class="result-kicker">수령예상 보험금</p>
         <p class="cr-total" id="crTotal">—</p>
-        <p class="cr-total-sub" id="crTotalSub">왼쪽 항목을 고르고 <strong>예상 수령 보험금 계산</strong>을 누르면 여기에 표시됩니다.</p>
+        <p class="cr-total-sub" id="crTotalSub">왼쪽 항목을 고르고 <strong>수령예상 보험금 계산</strong>을 누르면 여기에 표시됩니다.</p>
         <p class="cr-sample" id="crSample" hidden>아래는 예시입니다. 가입하신 시기·상품으로 바꾸면 금액이 바로 다시 계산됩니다.</p>
         <div id="crDetailWrap"></div>
       </aside>
