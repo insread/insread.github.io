@@ -1,11 +1,16 @@
 /* ============================================================
-   곽숙희 팀장 · 보험 읽어주는 여자 — 예상 수령 보험금 계산기 (1차 시안)
+   곽숙희 팀장 · 보험 읽어주는 여자 — 예상 수령 보험금 계산기 (1차 개편)
 
    · 구글 시트 '보험금_계산기_기준표'를 읽어 계산합니다.
    · 시트가 비공개이거나 네트워크가 막히면 내장 기준표(FALLBACK_RULES)로
      같은 계산을 그대로 수행합니다.
-   · 상담·문의 유도 요소는 넣지 않습니다. 예상 수령 금액과 약관·청구
-     체크포인트만 담백하게 표시합니다.
+   · 결과 화면은 '예상 보험금 합계 → 보험사별 합계(흰 카드) → 보험사 색상 칩 +
+     세부 담보 내역' 순서로 보여 주고, 약관 체크포인트·청구 서류·주의·감액은
+     접이식(details)으로 정리합니다.
+   · 상담 연결은 결과 화면 하단 1곳에만, 합계 금액이 있을 때(> 0원)만 보여 줍니다.
+     (계산 버튼과 분리, 입력 화면·알약 버튼·안내 카드에는 넣지 않습니다)
+   · 약관 조항·쪽수(약관_조항_쪽수)가 확인되지 않은 규칙은 '예시'로 크게 표시하고
+     확정 금액 합계에 섞지 않습니다.
    · 입력값은 어디에도 저장하지 않습니다.
    ============================================================ */
 (function () {
@@ -21,7 +26,7 @@
   var HEADERS = ['규칙ID', '분류', '보험사', '가입상품_키워드', '가입특약',
     '가입시기_시작', '가입시기_종료', '치료유형', '치료세부내용',
     '지급방식', '지급률_또는_계산식', '면책_감액_주의사항',
-    '체크포인트1', '체크포인트2', '사용여부', '검토상태'];
+    '체크포인트1', '체크포인트2', '사용여부', '검토상태', '약관_조항_쪽수'];
 
   /* 시트를 읽지 못했을 때 쓰는 내장 기준표 — 시트의 '기준표' 탭과 같은 규칙 */
   var FALLBACK_RULES = [
@@ -65,6 +70,10 @@
     {"규칙ID": "C033", "분류": "입원·통원", "보험사": "공통", "가입상품_키워드": "어린이보험", "가입특약": "질병입원일당", "가입시기_시작": "2005-01-01", "가입시기_종료": "2025-12-31", "치료유형": "입원", "치료세부내용": "질병입원", "지급방식": "정액", "지급률_또는_계산식": "가입금액*입원일수", "면책_감액_주의사항": "어린이보험은 입원일당 한도가 낮은 편입니다.", "체크포인트1": "보호자 동반 입원 특약 여부", "체크포인트2": "성인 전환 후 보장 유지 여부", "사용여부": "Y", "검토상태": "예시(약관 확인 전)"},
     {"규칙ID": "C040", "분류": "후유장해", "보험사": "공통", "가입상품_키워드": "종합건강보험|건강보험|종신·정기보험", "가입특약": "후유장해", "가입시기_시작": "2000-01-01", "가입시기_종료": "2025-12-31", "치료유형": "후유장해", "치료세부내용": "후유장해 3% 이상", "지급방식": "비율", "지급률_또는_계산식": "가입금액*장해율", "면책_감액_주의사항": "장해분류표 3% 이상부터 지급되며 장해율에 비례해 지급됩니다. 치료가 끝나고 장해 상태가 고정되어야 합니다.", "체크포인트1": "장해진단서(치료 종결 후 발급)", "체크포인트2": "1년 후 재판정 조건", "사용여부": "Y", "검토상태": "예시(약관 확인 전)"}
   ];
+
+  /* 내장 기준표에는 아직 약관 조항·쪽수 열이 없어 빈 값으로 채워 둡니다.
+     (시트에 약관_조항_쪽수가 입력되면 그 규칙은 자동으로 확정 금액이 됩니다) */
+  FALLBACK_RULES.forEach(function (r) { if (r['약관_조항_쪽수'] == null) r['약관_조항_쪽수'] = ''; });
 
   /* 보험사 목록에 없는 회사를 고를 때 쓰는 값 (실제 보험사명과 겹치지 않게) */
   var CUSTOM_INSURER = '__custom__';
@@ -131,7 +140,8 @@
 
   var SAMPLE = {
     year: '2026', month: '4', insurer: 'NH농협손해보험', product: 'NH헤아림 3.10.10',
-    riders: ['암진단비'], amount: 30000000, type: '진단', detail: '일반암'
+    riders: ['암진단비'], amount: 30000000, type: '진단', detail: '일반암',
+    diagDate: '2026-12-18', cause: '질병', hospDays: 6
   };
 
   /* 청구 준비 서류 — 치료 유형별 */
@@ -151,8 +161,10 @@
   /* ---------------- DOM ---------------- */
   var dlg, pill, card, cardClose, widget, form, yearEl, monthEl, insurerEl, productEl, ridersEl, amountEl,
     quickEl, typesEl, detailEl, extraWrap, extraLabel, extraEl, extraUnit,
+    diagDateEl, causeEl, hospDaysEl, daysNoteEl, daysNoteNEl,
     customWrap, customEl,
-    errorEl, resultEl, totalEl, totalSubEl, sampleEl, staleEl, detailWrapEl, sourceEl;
+    errorEl, resultEl, totalEl, totalSubEl, sampleEl, staleEl, detailWrapEl, sourceEl,
+    kickerEl, exBadgeEl, ctaEl;
   var lastTrigger = null;
   var FIXES = [];
   var hasCalc = false;
@@ -195,6 +207,93 @@
 
   function pad2(v) {
     return ('0' + String(v)).slice(-2);
+  }
+
+  /* 만/억 단위가 깔끔한 금액은 '3,000만원'처럼, 아니면 '30,000,000원'처럼 보여 줍니다 */
+  function shortWon(n) {
+    var m = manText(n);
+    return m || wonText(n);
+  }
+
+  function pctText(f) {
+    var p = Math.round(f * 1000) / 10;
+    return String(p).replace(/\.0$/, '') + '%';
+  }
+
+  function parseYmd(s) {
+    var m = String(s == null ? '' : s).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  /* 보험사 구분용 색상 칩 — 딥한 톤만 사용합니다(파스텔 난색 금지) */
+  var CHIP_COLORS = {
+    'NH농협손해보험': '#2BA3B3', 'NH농협생명': '#2BA3B3',
+    '삼성화재': '#D99A3D', '삼성생명': '#4E8AD1',
+    '현대해상': '#4E8AD1', 'DB손해보험': '#5FA36F', 'DB생명': '#5FA36F',
+    'KB손해보험': '#D4B04A', 'KB라이프생명': '#D4B04A',
+    '메리츠화재': '#C7669A', '메리츠화재해상보험': '#C7669A',
+    '한화손해보험': '#D5845A', '한화생명': '#D5845A',
+    '메트라이프생명': '#5B8FD6', '교보생명': '#5E9E6B', '신한라이프': '#4E8AD1',
+    '공통': '#9E8F6B'
+  };
+  var CHIP_PALETTE = ['#2BA3B3', '#D99A3D', '#C7669A', '#4E8AD1', '#5FA36F', '#D5845A', '#8E79C9', '#B0605A'];
+
+  function insurerColor(name) {
+    var key = norm(name);
+    for (var k in CHIP_COLORS) {
+      if (Object.prototype.hasOwnProperty.call(CHIP_COLORS, k) && norm(k) === key) return CHIP_COLORS[k];
+    }
+    var h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    return CHIP_PALETTE[h % CHIP_PALETTE.length];
+  }
+
+  function chipHtml(name) {
+    return '<span class="cr-chip" style="background:' + insurerColor(name) + '" aria-hidden="true"></span>';
+  }
+
+  /* 약관 확인 여부 — 검토상태가 '약관 확인'이고 약관_조항_쪽수까지 있어야 확정으로 봅니다.
+     둘 중 하나라도 빠지면 '예시'로 분류해 확정 합계에 섞지 않습니다. */
+  function ruleStatus(rule) {
+    var status = String(rule['검토상태'] == null ? '' : rule['검토상태']).trim();
+    var cell = String(rule['약관_조항_쪽수'] == null ? '' : rule['약관_조항_쪽수']).trim();
+    var verified = /확인/.test(status) && !/(예시|확인\s*전|미확인|미검증)/.test(status);
+    var reason = '';
+    if (!verified) reason = status ? status : '약관 확인 전';
+    else if (!cell) reason = '약관 쪽수 미입력';
+    return { example: !!reason, reason: reason, status: status, cell: cell };
+  }
+
+  /* 약관_조항_쪽수 셀을 조항명과 쪽수로 나눕니다.
+     예: "보통약관 제15조(암의 진단확정), 12쪽" → {clause:'보통약관 제15조(암의 진단확정)', page:'12쪽'} */
+  function parseBasis(cell) {
+    var s = String(cell == null ? '' : cell).trim();
+    if (!s) return { clause: '', page: '' };
+    var m = s.match(/^(.*?)[\s,:]+(\d+\s*(?:쪽|페이지|p\.?)(?:\s*[~\-]\s*\d+\s*(?:쪽|페이지|p\.?))?)$/i);
+    if (m && m[1].trim()) return { clause: m[1].trim(), page: m[2].trim() };
+    var parts = s.split(/[|·;\n]+/).map(function (p) { return p.trim(); }).filter(function (p) { return p; });
+    var clause = [], page = [];
+    parts.forEach(function (p) {
+      if (/^\d+\s*(?:쪽|페이지|p\.?)$/i.test(p) || /\d+\s*쪽/.test(p)) page.push(p);
+      else clause.push(p);
+    });
+    return { clause: clause.join(' · '), page: page.join(' · ') };
+  }
+
+  /* "1회 입원 180일 한도" 같은 문구에서 최대 일수를 읽습니다(없으면 0) */
+  function dayLimitOf(rule) {
+    var t = String(rule['면책_감액_주의사항'] == null ? '' : rule['면책_감액_주의사항']);
+    var m = t.match(/(\d{2,3})\s*일\s*한도/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function payText(rule) {
+    var p = norm(rule['지급방식']);
+    if (p === '한도') return '한도 안에서 지급';
+    if (p === '비율') return '비율만큼 지급';
+    if (p === '정액') return '정해진 금액을 한 번에 지급';
+    return String(rule['지급방식'] || '').trim();
   }
 
   function ym(v) {
@@ -288,13 +387,13 @@
       .replace(/^=/, '').replace(/\s+/g, '');
     var m;
     if (norm(rule['지급방식']) === '한도') {
-      return '1회 한도 기준' + (value ? ' · 최대 ' + comma(value) + '원' : '');
+      return (value ? '한 번에 최대 ' + comma(value) + '원까지' : '한도 기준') + ' (한도) · 실제 금액은 본인부담금과 약관 한도에 따라 달라요';
     }
     if ((m = expr.match(/^가입금액\*([0-9.]+)$/))) {
-      return '가입금액 ' + comma(ctx['가입금액']) + '원 × ' + m[1];
+      return '가입금액 ' + comma(ctx['가입금액']) + '원 × ' + pctText(parseFloat(m[1]));
     }
     if (expr === '가입금액*입원일수') {
-      return '1일 ' + comma(ctx['가입금액']) + '원 × ' + ctx['입원일수'] + '일';
+      return '일당 ' + comma(ctx['가입금액']) + '원 × ' + ctx['입원일수'] + '일 (전체 입원일수 기준 · 면책일수·한도 미반영)';
     }
     if (expr === '가입금액*장해율') {
       return '가입금액 ' + comma(ctx['가입금액']) + '원 × 장해율 ' + Math.round(ctx['장해율'] * 100) + '%';
@@ -584,16 +683,9 @@
 
   function refreshExtra() {
     var type = currentType();
-    if (type === '입원') {
+    if (type === '후유장해') {
       extraWrap.hidden = false;
-      extraLabel.textContent = '입원일수';
-      extraUnit.textContent = '일';
-      extraEl.setAttribute('min', '1');
-      extraEl.setAttribute('step', '1');
-      if (!extraEl.value || Number(extraEl.value) > 365) extraEl.value = '7';
-    } else if (type === '후유장해') {
-      extraWrap.hidden = false;
-      extraLabel.textContent = '장해율';
+      extraLabel.textContent = '장해율 (몸에 남은 장애의 정도)';
       extraUnit.textContent = '%';
       extraEl.setAttribute('min', '3');
       extraEl.setAttribute('step', '1');
@@ -601,6 +693,14 @@
     } else {
       extraWrap.hidden = true;
     }
+    if (daysNoteEl) daysNoteEl.hidden = type !== '입원';
+    updateDaysNote();
+  }
+
+  function updateDaysNote() {
+    if (!daysNoteNEl || !hospDaysEl) return;
+    var d = parseInt(hospDaysEl.value, 10);
+    daysNoteNEl.textContent = String(d && d > 0 ? d : 1);
   }
 
   /* ---------------- 입력 읽기 ---------------- */
@@ -611,13 +711,16 @@
 
   function readInput() {
     var type = currentType();
-    var days = 1, rate = 0;
-    if (type === '입원') days = Math.max(1, parseInt(extraEl.value, 10) || 1);
+    var rawDays = hospDaysEl ? parseInt(String(hospDaysEl.value).replace(/[^0-9]/g, ''), 10) : 1;
+    var days = rawDays > 0 ? rawDays : 1;
+    var rate = 0;
     if (type === '후유장해') rate = Math.min(100, Math.max(0, parseFloat(extraEl.value) || 0)) / 100;
     return {
       date: ym(yearEl.value + '-' + monthEl.value),
       year: yearEl.value,
       month: monthEl.value,
+      diagDate: diagDateEl ? String(diagDateEl.value || '') : '',
+      cause: causeEl ? String(causeEl.value || '질병') : '질병',
       insurer: isCustomInsurer() ? customInsurerText() : insurerEl.value,
       customInsurer: isCustomInsurer(),
       product: productEl.value,
@@ -626,18 +729,22 @@
       type: type,
       detail: detailEl.value,
       days: days,
+      rawDays: rawDays,
       rate: rate
     };
   }
 
   function validate(input) {
     if (input.customInsurer && !input.insurer) {
-      return '보험사명을 직접 입력해 주세요. 이름을 비워 두면 계산할 수 없습니다.';
+      return '보험사 이름을 직접 적어 주세요. 비워 두면 계산할 수 없어요.';
     }
-    if (!input.riders.length) return '가입 특약을 하나 이상 골라 주세요.';
-    if (!input.amount) return '가입 금액을 숫자로 입력해 주세요.';
-    if (!input.type) return '치료 유형을 골라 주세요.';
-    if (!input.detail) return '치료 세부 내용을 골라 주세요.';
+    if (!input.riders.length) return '7. 가입한 추가 보장(특약)을 하나 이상 골라 주세요.';
+    if (!input.amount) return '8. 가입 금액을 숫자로 넣어 주세요.';
+    if (!input.type) return '9. 받은 치료(진단·수술·입원·통원·후유장해)를 골라 주세요.';
+    if (!input.detail) return '9. 받은 치료의 세부 내용을 골라 주세요.';
+    if (input.type === '입원' && (!input.rawDays || input.rawDays > 365)) {
+      return '3. 공용 입원일수는 1일부터 365일 사이로 넣어 주세요.';
+    }
     return '';
   }
 
@@ -895,17 +1002,33 @@
         if (seen[r['규칙ID']]) return;
         seen[r['규칙ID']] = true;
         var value = evalExpr(r['지급률_또는_계산식'], ctx);
+        var expr = String(r['지급률_또는_계산식'] == null ? '' : r['지급률_또는_계산식'])
+          .replace(/^=/, '').replace(/\s+/g, '');
+        var isDaily = expr === '가입금액*입원일수';
+        var st = ruleStatus(r);
+        var detailText = String(r['치료세부내용'] || input.type || '').trim();
+        var title = isDaily
+          ? rider + ' × ' + input.days + '일'
+          : rider + (detailText ? ' · ' + detailText : '');
         rows.push({
           rider: rider,
           rule: r,
           value: value,
-          calc: exprText(r, ctx, value)
+          amount: value && value > 0 ? Math.round(value) : 0,
+          calc: exprText(r, ctx, value),
+          isDaily: isDaily,
+          dayLimit: dayLimitOf(r),
+          example: st.example,
+          exReason: st.reason,
+          st: st,
+          title: title,
+          pay: payText(r)
         });
       });
     });
 
     var total = rows.reduce(function (sum, row) {
-      return row.value && row.value > 0 ? sum + Math.round(row.value) : sum;
+      return row.amount > 0 ? sum + row.amount : sum;
     }, 0);
 
     var refs = [];
@@ -913,7 +1036,8 @@
       refRulesFor(rider, input).slice(0, 2).forEach(function (r) {
         var v = evalExpr(r['지급률_또는_계산식'], ctx);
         if (v && v > 0) {
-          refs.push({ rider: rider, detail: r['치료세부내용'], value: Math.round(v) });
+          var rst = ruleStatus(r);
+          refs.push({ rider: rider, detail: r['치료세부내용'], value: Math.round(v), example: rst.example });
         }
       });
     });
@@ -937,28 +1061,119 @@
     window.setTimeout(apply, 140);
   }
 
+  function summaryLine(input) {
+    var bits = [];
+    if (input.diagDate) bits.push('진단·사고 ' + input.diagDate.replace(/-/g, '.'));
+    bits.push('원인 ' + input.cause);
+    if (input.type === '입원') bits.push('입원 ' + input.days + '일 (전체 입원일수)');
+    return esc(bits.join(' · '));
+  }
+
+  function detailLine(input) {
+    return esc(input.insurer) + ' · ' + esc(input.product) + ' · ' +
+      esc(input.type) + ' ' + esc(input.detail);
+  }
+
+  /* 진단·사고 날짜와 가입 연월 비교, 원인, 입원일수에 대한 쉬운 안내 */
+  function buildAdvice(input, rows) {
+    var out = [];
+    var d = parseYmd(input.diagDate);
+    if (d) {
+      var j = parseYmd(input.year + '-' + pad2(input.month) + '-01');
+      if (j) {
+        if (d < j) {
+          out.push({ kind: 'warn', text: '진단·사고 날짜가 보험에 가입한 달보다 앞서요. 날짜를 한 번 더 확인해 주세요.' });
+        } else {
+          var diff = Math.floor((d - j) / 86400000);
+          if (diff < 90) {
+            out.push({ kind: 'warn', text: '보험에 가입한 달을 기준으로 보면, 가입하고 90일이 지나기 전에 진단·사고가 났어요. 약관에 따라 보험금이 나오지 않거나 줄어들 수 있어요.' });
+          } else if (diff < 365) {
+            out.push({ kind: 'info', text: '보험에 가입한 달을 기준으로 보면, 가입하고 1년이 지나기 전에 진단·사고가 났어요. 약관에 따라 보험금이 줄어들 수 있어요(예: 50%).' });
+          }
+        }
+      }
+    }
+    if (input.cause === '상해') {
+      out.push({ kind: 'info', text: '원인을 ‘상해(사고)’로 골랐어요. 지금 기준표는 질병 기준 담보가 중심이라, 상해 담보(상해수술비·상해입원일당 등)는 결과에 들어가지 않았을 수 있어요.' });
+    }
+    var dailyRows = rows.filter(function (r) { return r.isDaily; });
+    if (dailyRows.length) {
+      out.push({ kind: 'info', text: '입원일수는 ‘3. 공용 입원일수’에 넣은 전체 일수(' + input.days + '일) 그대로 계산했어요. 담보마다 면책일수(빼는 날)와 최대 한도(최대 일수)가 달라서, 실제 인정일수는 약관에서 확인해야 해요.' });
+      dailyRows.forEach(function (r) {
+        if (r.dayLimit && input.days > r.dayLimit) {
+          out.push({ kind: 'warn', text: r.rider + ': 입력한 ' + input.days + '일이 약관에 적힌 1회 한도 ' + r.dayLimit + '일을 넘어요. 한도를 넘는 날은 받지 못할 수 있어요(계산은 입력한 전체 일수 기준).' });
+        }
+      });
+    }
+    return out;
+  }
+
+  /* 지급 근거 — 담보명 · 조항명 · 쪽수 세트로 붙입니다. 쪽수가 없으면 정직하게 '확인 필요'로 적습니다 */
+  function basisHtml(row) {
+    var b = parseBasis(row.st.cell);
+    var rider = row.rule['가입특약'] || row.rider || '';
+    var clause = b.clause || '약관 조항 확인 필요';
+    var page = b.page || '약관 쪽수 확인 필요';
+    var tail = '';
+    if (row.st.status) tail += ' · 검토 상태: ' + esc(row.st.status);
+    if (row.example) {
+      var reason = row.exReason || '약관 확인 전';
+      if (!row.st.status || reason !== row.st.status) tail += ' · 예시 이유: ' + esc(reason);
+    }
+    return '담보명: ' + esc(rider) + ' · 조항명: ' + esc(clause) + ' · 쪽수: ' + esc(page) + tail;
+  }
+
+  function foldHtml(title, count, body, open) {
+    return '<details class="cr-fold"' + (open ? ' open' : '') + '><summary>' + esc(title) +
+      (count != null ? '<span class="cr-fold-n">' + count + '</span>' : '') +
+      '</summary><div class="cr-fold-body">' + body + '</div></details>';
+  }
+
   function renderResult(state) {
-    var total = state.total;
-    var man = manText(total);
+    var input = state.input;
+    var rows = state.rows || [];
+    var confirmedTotal = 0, exampleTotal = 0;
+    rows.forEach(function (r) {
+      if (r.amount > 0) { if (r.example) exampleTotal += r.amount; else confirmedTotal += r.amount; }
+    });
+    var total = confirmedTotal + exampleTotal;
 
     totalEl.classList.toggle('is-empty', !total);
+    if (kickerEl) kickerEl.textContent = '수령예상 보험금';
+    if (exBadgeEl) exBadgeEl.hidden = true;
+
     if (total > 0) {
-      totalEl.textContent = man || wonText(total);
-      totalSubEl.innerHTML = (man ? comma(total) + '원' : '') +
-        '<br>' + esc(state.input.insurer) + ' · ' + esc(state.input.product) + ' · ' +
-        esc(state.input.type) + ' ' + esc(state.input.detail);
+      var headAmt = confirmedTotal > 0 ? confirmedTotal : exampleTotal;
+      var man = manText(headAmt);
+      totalEl.textContent = man || wonText(headAmt);
+      if (confirmedTotal > 0) {
+        if (kickerEl) kickerEl.textContent = '예상 보험금 합계';
+        var sub = comma(confirmedTotal) + '원<br>' + summaryLine(input);
+        if (exampleTotal > 0) {
+          sub += '<br><span class="cr-ex-line"><span class="cr-ex-chip">예시</span> 약관 확인 전 금액 ' +
+            esc(wonText(exampleTotal)) + '은 합계에 넣지 않았어요.</span>';
+        }
+        sub += '<br>' + detailLine(input);
+        totalSubEl.innerHTML = sub;
+      } else {
+        if (kickerEl) kickerEl.textContent = '예상 보험금 합계';
+        if (exBadgeEl) exBadgeEl.hidden = false;
+        totalSubEl.innerHTML = comma(exampleTotal) + '원<br>' + summaryLine(input) +
+          '<br><span class="cr-ex-line"><span class="cr-ex-chip">예시</span> 지금은 약관 조항·쪽수를 확인하기 전 금액이라 모두 예시예요. 확정된 합계가 아니에요.</span><br>' +
+          detailLine(input);
+      }
     } else {
       totalEl.textContent = '기준표에 없음';
-      totalSubEl.innerHTML = emptyReason(state.input);
+      totalSubEl.innerHTML = emptyReason(input);
     }
 
     var html = '';
 
     /* 금액이 나오지 않을 때: 이유는 위에 한 줄로, 바로 고칠 수 있는 버튼을 먼저 보여 줍니다 */
     FIXES = state.fixes || [];
-    if (!state.rows.length) {
+    if (!rows.length) {
       html += '<div class="cr-fix">';
-      html += '<p class="cr-fix-lead">이렇게 바꾸면 바로 계산됩니다</p>';
+      html += '<p class="cr-fix-lead">이렇게 바꾸면 바로 계산돼요</p>';
       if (FIXES.length) {
         html += '<div class="cr-fix-btns">';
         FIXES.forEach(function (f, i) {
@@ -966,30 +1181,89 @@
             esc(f.label) + '</button>';
         });
         html += '</div>';
-        html += '<p class="cr-fix-note">누르면 그 조건으로 바꿔 바로 다시 계산합니다.</p>';
+        html += '<p class="cr-fix-note">누르면 그 조건으로 바꿔 바로 다시 계산해요.</p>';
       } else {
-        html += '<p class="cr-empty">가입 시기·보험사·상품을 조금 바꿔 다시 계산해 보세요.</p>';
+        html += '<p class="cr-empty">가입 시기·보험사·보험 이름을 조금 바꿔 다시 계산해 보세요.</p>';
       }
-      if (state.input.customInsurer) {
-        html += '<p class="cr-warn">직접 입력한 보험사는 공통 일반 약관으로 계산합니다. 공통 기준표에 없는 가입 시기·상품이면 금액이 나오지 않습니다.</p>';
+      if (input.customInsurer) {
+        html += '<p class="cr-warn">직접 적은 보험사는 여러 회사에 두루 쓰는 일반 기준으로 계산해요. 일반 기준표에 없는 가입 시기·보험이면 금액이 나오지 않아요.</p>';
       }
       html += '</div>';
     }
 
-    if (state.rows.length) {
-      html += '<p class="cr-label">담보별 예상 수령 금액</p><ul class="cr-rows">';
-      state.rows.forEach(function (row) {
-        var amt = row.value && row.value > 0 ? wonText(row.value) : '약관 확인 필요';
-        html += '<li class="cr-row"><span class="cr-row-main"><strong>' +
-          esc(row.rider) + ' · ' + esc(row.rule['치료세부내용'] || state.input.type) +
-          '</strong><small>' + esc(row.calc) + ' · ' + esc(row.rule['지급방식'] || '정액') +
-          '</small></span><span class="cr-row-amt">' + esc(amt) + '</span></li>';
+    /* 진단·사고 날짜, 원인, 입원일수에 대한 안내 */
+    var advice = buildAdvice(input, rows);
+    if (advice.length) {
+      html += '<div class="cr-advice">';
+      advice.forEach(function (a) {
+        html += '<p class="cr-advice-item cr-advice--' + a.kind + '">' + esc(a.text) + '</p>';
       });
-      html += '</ul>';
+      html += '</div>';
     }
 
+    if (rows.length) {
+      /* 보험사별로 묶기 (지금은 1개 보험사지만 구조는 여러 곳도 받을 수 있게) */
+      var groups = [];
+      rows.forEach(function (row) {
+        var name = input.insurer || '내 보험';
+        var g = null;
+        for (var i = 0; i < groups.length; i++) {
+          if (norm(groups[i].insurer) === norm(name)) { g = groups[i]; break; }
+        }
+        if (!g) { g = { insurer: name, rows: [], confirmed: 0, example: 0 }; groups.push(g); }
+        g.rows.push(row);
+        if (row.amount > 0) { if (row.example) g.example += row.amount; else g.confirmed += row.amount; }
+      });
+
+      /* 1) 흰색 카드 — 보험사별 합계 */
+      html += '<div class="cr-insurers" role="group" aria-label="보험사별 합계">';
+      html += '<p class="cr-insurers-title">보험사별 합계</p><ul class="cr-insurer-list">';
+      groups.forEach(function (g) {
+        html += '<li class="cr-insurer-row"><span class="cr-insurer-left">' + chipHtml(g.insurer) +
+          '<span class="cr-insurer-name">' + esc(g.insurer) + '</span></span><span class="cr-insurer-right">';
+        if (g.confirmed > 0) {
+          html += '<strong class="cr-insurer-amt">' + esc(shortWon(g.confirmed)) + '</strong>';
+        }
+        if (g.example > 0) {
+          html += '<span class="cr-insurer-ex"><span class="cr-ex-chip">예시</span><span class="cr-insurer-examt">' +
+            esc(shortWon(g.example)) + '</span></span>';
+        }
+        html += '</span></li>';
+      });
+      html += '</ul>';
+      if (exampleTotal > 0) {
+        html += '<p class="cr-insurers-note">' + (confirmedTotal > 0
+          ? '<span class="cr-ex-chip">예시</span>는 약관 조항·쪽수를 확인하기 전 금액이라 ‘예상 보험금 합계’에 넣지 않았어요.'
+          : '지금은 약관 조항·쪽수를 확인하기 전 금액이라 모두 <span class="cr-ex-chip">예시</span>로 표시했어요. 확정 금액이 아니에요.') + '</p>';
+      }
+      html += '</div>';
+
+      /* 2) 보험사 색상 칩 + 세부 담보 내역 */
+      html += '<p class="cr-label">세부 담보 내역</p>';
+      groups.forEach(function (g) {
+        html += '<section class="cr-group">';
+        html += '<header class="cr-group-head">' + chipHtml(g.insurer) +
+          '<strong class="cr-group-name">' + esc(g.insurer) + '</strong>';
+        if (g.confirmed > 0) html += '<span class="cr-group-sum">' + esc(shortWon(g.confirmed)) + '</span>';
+        if (g.example > 0) html += '<span class="cr-group-sum"><span class="cr-ex-chip">예시</span>' + esc(shortWon(g.example)) + '</span>';
+        html += '</header><ul class="cr-items">';
+        g.rows.forEach(function (row) {
+          var amt = row.amount > 0 ? shortWon(row.amount) : '약관 확인 필요';
+          html += '<li class="cr-item' + (row.example ? ' is-example' : '') + '">';
+          html += '<div class="cr-item-top"><span class="cr-item-name">' + esc(row.title) +
+            (row.example ? ' <span class="cr-ex-chip">예시</span>' : '') + '</span>' +
+            '<span class="cr-item-amt">' + esc(amt) + '</span></div>';
+          html += '<p class="cr-item-calc">' + esc(row.calc) + ' · ' + esc(row.pay) + '</p>';
+          html += '<p class="cr-item-basis">' + basisHtml(row) + '</p>';
+          html += '</li>';
+        });
+        html += '</ul></section>';
+      });
+    }
+
+    /* 3) 접이식(details) — 기존 약관 체크포인트·청구 서류·주의·감액 안내 */
     var checks = [];
-    state.rows.forEach(function (row) {
+    rows.forEach(function (row) {
       [row.rule['체크포인트1'], row.rule['체크포인트2']].forEach(function (c) {
         var t = String(c || '').trim();
         if (!t) return;
@@ -998,53 +1272,57 @@
       });
     });
     if (checks.length) {
-      html += '<p class="cr-label">약관 · 청구 체크포인트</p><ol class="cr-checks">';
+      var cbody = '<ol class="cr-checks">';
       checks.slice(0, 4).forEach(function (c, i) {
-        html += '<li><span class="n" aria-hidden="true">' + (i + 1) + '</span><span>' + esc(c) + '</span></li>';
+        cbody += '<li><span class="n" aria-hidden="true">' + (i + 1) + '</span><span>' + esc(c) + '</span></li>';
       });
-      html += '</ol>';
-      html += '<p class="cr-ask">가입일자와 보험사·상품명을 정확히 알려 주시면, 해당 약관을 확인해 꼼꼼히 체크해 드립니다.</p>';
+      cbody += '</ol><p class="cr-ask">내 보험증권에 적힌 가입일·보험사·보험 이름을 알려 주시면, 약관에서 무엇을 확인해야 하는지 꼼꼼히 봐 드려요.</p>';
+      html += foldHtml('약관에서 확인할 점', checks.length, cbody, false);
     }
 
-    var docs = state.input && DOCS[state.input.type];
+    var docs = input && DOCS[input.type];
     if (docs) {
-      html += '<p class="cr-label">청구 준비 서류</p><ul class="cr-notes cr-docs"><li>' +
-        esc(docs) + '</li></ul>';
+      html += foldHtml('청구할 때 준비할 서류', null,
+        '<ul class="cr-notes cr-docs"><li>' + esc(docs) + '</li></ul>', false);
     }
 
     var notes = [];
-    state.rows.forEach(function (row) {
+    rows.forEach(function (row) {
       var t = String(row.rule['면책_감액_주의사항'] || '').trim();
       if (!t) return;
       if (notes.some(function (v) { return norm(v) === norm(t); })) return;
       notes.push(t);
     });
     if (notes.length) {
-      html += '<p class="cr-label">주의 · 감액</p><ul class="cr-notes">';
-      notes.slice(0, 3).forEach(function (n) {
-        html += '<li>' + esc(n) + '</li>';
-      });
-      html += '</ul>';
+      var nbody = '<ul class="cr-notes">';
+      notes.slice(0, 3).forEach(function (n) { nbody += '<li>' + esc(n) + '</li>'; });
+      nbody += '</ul>';
+      html += foldHtml('주의할 점 · 보험금이 줄어드는 경우', null, nbody, false);
     }
 
     if (state.refs.length) {
-      html += '<p class="cr-label">같은 특약 · 다른 치료 기준</p><ul class="cr-ref">';
+      var rbody = '<ul class="cr-ref">';
       state.refs.slice(0, 3).forEach(function (r) {
-        html += '<li><span>' + esc(r.rider) + ' · ' + esc(r.detail) + '</span><strong>' +
-          esc(wonText(r.value)) + '</strong></li>';
+        rbody += '<li><span>' + esc(r.rider) + ' · ' + esc(r.detail) +
+          (r.example ? ' <span class="cr-ex-chip">예시</span>' : '') + '</span><strong>' +
+          esc(shortWon(r.value)) + '</strong></li>';
       });
-      html += '</ul>';
+      rbody += '</ul>';
+      html += foldHtml('같은 추가 보장, 다른 치료 기준', null, rbody, false);
     }
 
-    if (state.missed.length && state.rows.length) {
-      html += '<p class="cr-label">확인 필요</p><ul class="cr-notes">';
-      html += '<li>' + esc(state.missed.join(', ')) + ' — 선택한 치료 유형(' + esc(state.input.type) +
-        ')에 해당하는 지급 기준이 없습니다. 이 특약의 지급 사유를 약관에서 확인해 주세요.</li></ul>';
+    if (state.missed.length && rows.length) {
+      html += foldHtml('더 확인할 점', null,
+        '<ul class="cr-notes"><li>' + esc(state.missed.join(', ')) + ' — 고른 치료(' + esc(input.type) +
+        ')에 해당하는 지급 기준이 없어요. 이 추가 보장의 지급 조건을 약관에서 확인해 주세요.</li></ul>', false);
     }
 
-    html += '<p class="cr-empty cr-foot">예상 금액이며, 실제 지급은 약관·인수 조건·청구 내용에 따릅니다.</p>';
+    html += '<p class="cr-empty cr-foot">이 금액은 예상 금액이에요. 실제로 받는지는 약관·가입 조건·청구 내용에 따라 달라질 수 있어요.</p>';
 
     detailWrapEl.innerHTML = html;
+
+    /* 상담 연결은 결과 하단 1곳에만, 합계 금액이 있을 때(> 0원)만 보여 줍니다 */
+    if (ctaEl) ctaEl.hidden = !(total > 0);
   }
 
   /* ---------------- 이벤트 ---------------- */
@@ -1100,6 +1378,9 @@
   }
 
   function fillSample() {
+    if (diagDateEl) diagDateEl.value = SAMPLE.diagDate || '';
+    if (causeEl) causeEl.value = SAMPLE.cause || '질병';
+    if (hospDaysEl) hospDaysEl.value = SAMPLE.hospDays != null ? SAMPLE.hospDays : 6;
     yearEl.value = SAMPLE.year;
     monthEl.value = SAMPLE.month;
     insurerEl.value = SAMPLE.insurer;
@@ -1139,6 +1420,11 @@
     extraLabel = document.getElementById('cfExtraLabel');
     extraEl = document.getElementById('cfDaysOrRate');
     extraUnit = document.getElementById('cfExtraUnit');
+    diagDateEl = document.getElementById('cfDiagDate');
+    causeEl = document.getElementById('cfCause');
+    hospDaysEl = document.getElementById('cfHospDays');
+    daysNoteEl = document.getElementById('cfDaysNote');
+    daysNoteNEl = document.getElementById('cfDaysNoteN');
     errorEl = document.getElementById('calcError');
     resultEl = document.getElementById('calcResult');
     totalEl = document.getElementById('crTotal');
@@ -1147,6 +1433,9 @@
     staleEl = document.getElementById('crStale');
     detailWrapEl = document.getElementById('crDetailWrap');
     sourceEl = document.getElementById('crSource');
+    kickerEl = document.getElementById('crKicker');
+    exBadgeEl = document.getElementById('crExBadge');
+    ctaEl = document.getElementById('crCta');
     if (!dlg || !form) return;
 
     fillSelects();
@@ -1244,6 +1533,35 @@
       scheduleCalc(400);
     });
 
+    if (diagDateEl) {
+      diagDateEl.addEventListener('change', function () {
+        sampleMode = false;
+        sampleEl.hidden = true;
+        scheduleCalc();
+      });
+    }
+
+    if (causeEl) {
+      causeEl.addEventListener('change', function () {
+        sampleMode = false;
+        sampleEl.hidden = true;
+        scheduleCalc();
+      });
+    }
+
+    if (hospDaysEl) {
+      hospDaysEl.addEventListener('input', function () {
+        sampleMode = false;
+        sampleEl.hidden = true;
+        updateDaysNote();
+        scheduleCalc(400);
+      });
+      hospDaysEl.addEventListener('change', function () {
+        updateDaysNote();
+        scheduleCalc();
+      });
+    }
+
     detailWrapEl.addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('button[data-calc-fix]') : null;
       if (!btn) return;
@@ -1267,6 +1585,9 @@
         totalEl.textContent = '—';
         totalSubEl.innerHTML = '왼쪽 항목을 고르고 <strong>수령예상 보험금 계산</strong>을 누르면 여기에 표시됩니다.';
         detailWrapEl.innerHTML = '';
+        if (kickerEl) kickerEl.textContent = '수령예상 보험금';
+        if (exBadgeEl) exBadgeEl.hidden = true;
+        if (ctaEl) ctaEl.hidden = true;
         refreshTypes();
         refreshDetails();
         refreshExtra();

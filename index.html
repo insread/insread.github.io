@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@900&display=swap">
 <link rel="stylesheet" href="styles.css?v=20261215b">
-<link rel="stylesheet" href="calc.css?v=20261215b">
+<link rel="stylesheet" href="calc.css?v=20261219a">
 </head>
 
 <body>
@@ -355,7 +355,8 @@
 </footer>
 
 
-<!-- 플로팅 보험금 계산: 가로형 알약 → 웜골드 카드 → 계산기 모달 (상담 연결 없음 — 계산만) -->
+<!-- 플로팅 보험금 계산: 가로형 알약 → 웜골드 카드 → 계산기 모달
+     상담 연결은 결과 화면 하단 1곳에만, 합계 금액이 있을 때(> 0원)만 보입니다. 계산 버튼과는 분리 -->
 <div class="calc-widget" id="calcWidget">
   <button type="button" class="calc-pill" id="calcPill" aria-expanded="false" aria-controls="calcCard">
     <svg class="cp-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="2.6" width="14.8" height="18.8" rx="2.6"/><rect x="7.6" y="5.6" width="8.8" height="3.2" rx="1" fill="currentColor" stroke="none"/><circle cx="8.6" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="12.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="15.8" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.8" r="1.05" fill="currentColor" stroke="none"/></svg>
@@ -386,7 +387,7 @@
       <div>
         <p class="result-kicker">수령예상 보험금 계산기</p>
         <h2 id="calcTitle">내가 받을 수 있는 보험금은 얼마?</h2>
-        <p class="calc-sub">가입 시기·보험사·상품·특약과 치료 내용을 고르면, 예상 수령 금액과 약관·청구 체크포인트를 정리해 드립니다. 입력한 내용은 저장하지 않습니다.</p>
+        <p class="calc-sub">보험에 가입한 달·회사·보험 이름·추가 보장과 병원에서 받은 치료를 고르면, 받을 수 있는 돈을 계산해 드려요. 약관에서 확인할 점과 청구할 때 낼 서류도 함께 알려 드려요. 입력값은 저장하지 않습니다.</p>
       </div>
       <button class="calc-close" type="button" data-calc-close aria-label="계산기 닫기">✕</button>
     </div>
@@ -396,58 +397,82 @@
       <form class="calc-form" id="calcForm" novalidate>
 
         <div class="calc-fields">
-        <div class="cf cf--wide">
-          <label class="cf-label" for="cfYear">1. 가입 연월</label>
-          <div class="cf-row">
-            <select id="cfYear" class="cf-select" aria-label="가입 연도"></select>
-            <select id="cfMonth" class="cf-select" aria-label="가입 월"></select>
+        <div class="cf">
+          <label class="cf-label" for="cfDiagDate">1. 진단·사고 날짜 <span class="cf-label-sub cf-label-sub--block">병원에서 진단받은 날 · 사고가 난 날</span></label>
+          <input id="cfDiagDate" class="cf-input cf-input--date" type="date" autocomplete="off">
+        </div>
+
+        <div class="cf">
+          <label class="cf-label" for="cfCause">2. 원인 <span class="cf-label-sub cf-label-sub--block">병에 걸린 건지, 사고가 난 건지</span></label>
+          <select id="cfCause" class="cf-select">
+            <option value="질병">질병 (병에 걸림)</option>
+            <option value="상해">상해 (사고 · 다침)</option>
+          </select>
+        </div>
+
+        <div class="cf">
+          <label class="cf-label" for="cfHospDays">3. 공용 입원일수 <span class="cf-label-sub cf-label-sub--block">모든 담보에 함께 쓰는 입원 일수</span></label>
+          <div class="cf-inline cf-inline--days">
+            <input id="cfHospDays" class="cf-input cf-input--sm" type="number" min="1" step="1" value="6" inputmode="numeric">
+            <span>일</span>
           </div>
-          <p class="cf-hint">보험증권에 적힌 최초 가입일 (부활했다면 부활일)</p>
+          <p class="cf-hint">병원에 입원한 전체 날 수를 넣어요. 담보마다 면책일수(빼는 날)와 최대 한도(최대 일수)가 달라서, 결과에는 ‘전체 입원일수 기준 · 면책일수·한도 미반영’이라고 함께 적어 드려요.</p>
+        </div>
+
+        <div class="cf">
+          <label class="cf-label" for="cfYear">4. 보험 가입 연월 <span class="cf-label-sub cf-label-sub--block">규칙을 찾는 기준 · 증권에 적힌 처음 가입한 달</span></label>
+          <div class="cf-row">
+            <select id="cfYear" class="cf-select" aria-label="보험 가입 연도"></select>
+            <select id="cfMonth" class="cf-select" aria-label="보험 가입 월"></select>
+          </div>
+          <p class="cf-hint">중간에 보험을 다시 살렸다면 다시 살린 달을 넣어요.</p>
         </div>
 
         <div class="cf cf-insurer">
-          <label class="cf-label" for="cfInsurer">2. 보험사</label>
+          <label class="cf-label" for="cfInsurer">5. 보험사 <span class="cf-label-sub">어느 보험회사인지</span></label>
           <select id="cfInsurer" class="cf-select"></select>
           <div class="cf-custom" id="cfCustomWrap" hidden>
             <label class="sr-only" for="cfInsurerCustom">보험사명 직접 입력</label>
             <input id="cfInsurerCustom" class="cf-input cf-input--custom" type="text" maxlength="40"
               autocomplete="off" enterkeyhint="done" placeholder="보험사명을 직접 입력 (예: ○○생명)"
               aria-describedby="cfCustomHint">
-            <p class="cf-hint cf-custom-hint" id="cfCustomHint">목록에 없는 보험사는 이름을 적어 주세요. 일반 약관(공통 기준)으로 계산합니다.</p>
+            <p class="cf-hint cf-custom-hint" id="cfCustomHint">목록에 없는 회사는 이름을 적어 주세요. 여러 회사에 두루 쓰는 일반 기준으로 계산해요.</p>
           </div>
         </div>
 
         <div class="cf">
-          <label class="cf-label" for="cfProduct">3. 가입 상품</label>
+          <label class="cf-label" for="cfProduct">6. 가입한 보험 <span class="cf-label-sub">상품 이름</span></label>
           <select id="cfProduct" class="cf-select"></select>
         </div>
         </div>
 
         <fieldset class="cf cf--wide">
-          <legend class="cf-label">4. 가입 특약 <span class="cf-label-sub">여러 개 고를 수 있습니다</span></legend>
+          <legend class="cf-label">7. 가입한 추가 보장 <span class="cf-label-sub">특약(따로 추가한 보장) · 여러 개 고를 수 있어요</span></legend>
           <div class="cf-chips" id="cfRiders"></div>
         </fieldset>
 
         <div class="cf cf--wide">
-          <label class="cf-label" for="cfAmount">5. 가입 금액</label>
+          <label class="cf-label" for="cfAmount">8. 가입 금액 <span class="cf-label-sub">증권에 적힌 받을 수 있는 돈</span></label>
           <div class="cf-amount">
             <input id="cfAmount" class="cf-input" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 30,000,000" aria-describedby="cfAmountHint">
             <span class="cf-unit">원</span>
           </div>
           <div class="cf-quick" id="cfQuick"></div>
-          <p class="cf-hint" id="cfAmountHint">특약마다 금액이 다르면 해당 담보 금액을 넣어 주세요.</p>
+          <p class="cf-hint" id="cfAmountHint">증권에 적힌 보장 금액을 넣어 주세요. 담보마다 금액이 다르면 계산하려는 담보 금액을 넣으면 돼요.</p>
         </div>
 
         <fieldset class="cf cf--wide">
-          <legend class="cf-label">6. 치료 내용</legend>
+          <legend class="cf-label">9. 받은 치료 <span class="cf-label-sub">병원에서 어떤 치료를 받았는지</span></legend>
           <div class="cf-seg" id="cfTypes" role="radiogroup" aria-label="치료 유형"></div>
+          <p class="cf-hint">진단=병 이름이 확인된 것 · 수술=수술을 받은 것 · 입원=병원에 묵은 것 · 통원=외래로 다녀온 것 · 후유장해=치료 뒤 몸에 장애가 남은 것</p>
           <label class="sr-only" for="cfDetail">치료 세부 내용</label>
           <select id="cfDetail" class="cf-select cf-select--detail"></select>
+          <p class="cf-hint cf-days-note" id="cfDaysNote" hidden>위의 <strong>3. 공용 입원일수(<span id="cfDaysNoteN">6</span>일)</strong>로 계산해요. 담보마다 면책일수(빼는 날)·최대 한도(최대 일수)는 달라서 결과에서 함께 확인하세요.</p>
           <div class="cf-extra" id="cfExtra" hidden>
-            <label for="cfDaysOrRate" id="cfExtraLabel">입원일수</label>
+            <label for="cfDaysOrRate" id="cfExtraLabel">장해율 (몸에 남은 장애의 정도)</label>
             <div class="cf-inline">
-              <input id="cfDaysOrRate" class="cf-input cf-input--sm" type="number" min="1" step="1" value="7">
-              <span id="cfExtraUnit">일</span>
+              <input id="cfDaysOrRate" class="cf-input cf-input--sm" type="number" min="3" step="1" value="30">
+              <span id="cfExtraUnit">%</span>
             </div>
           </div>
         </fieldset>
@@ -461,18 +486,26 @@
       </form>
 
       <aside class="calc-result" id="calcResult" aria-live="polite" aria-label="예상 수령 보험금 결과">
-        <p class="result-kicker">수령예상 보험금</p>
+        <p class="result-kicker"><span id="crKicker">수령예상 보험금</span><span class="cr-big-ex" id="crExBadge" hidden>예시</span></p>
         <p class="cr-total" id="crTotal">—</p>
         <p class="cr-total-sub" id="crTotalSub">왼쪽 항목을 고르고 <strong>수령예상 보험금 계산</strong>을 누르면 여기에 표시됩니다.</p>
-        <p class="cr-sample" id="crSample" hidden>아래는 예시입니다. 가입하신 시기·상품으로 바꾸면 금액이 바로 다시 계산됩니다.</p>
-        <p class="cr-stale" id="crStale" hidden>조건이 바뀌었습니다. 아래 <strong>수령예상 보험금 계산</strong>을 누르면 다시 계산됩니다.</p>
+        <p class="cr-sample" id="crSample" hidden>지금 보이는 건 예시예요. 가입하신 시기·상품·치료로 바꾸면 금액이 바로 다시 계산돼요.</p>
+        <p class="cr-stale" id="crStale" hidden>조건이 바뀌었어요. 아래 <strong>수령예상 보험금 계산</strong>을 누르면 다시 계산돼요.</p>
         <div id="crDetailWrap"></div>
+        <div class="cr-cta" id="crCta" hidden>
+          <p class="cr-cta-title">내 증권 기준으로 확인받기</p>
+          <p class="cr-cta-sub">위 금액은 간단히 계산한 예상 금액이에요. 가입하신 증권과 약관을 직접 확인해서 정확한 보험금과 청구 방법을 알려 드려요.</p>
+          <div class="cr-cta-btns">
+            <a class="cr-cta-btn cr-cta-phone" href="tel:01058983210" aria-label="전화로 확인받기 010-5898-3210">전화 010-5898-3210</a>
+            <a class="cr-cta-btn cr-cta-threads" href="https://www.threads.com/@ins_read" target="_blank" rel="noopener noreferrer" title="쓰레드 @ins_read에서 문의하기 (새 창)">쓰레드 @ins_read</a>
+          </div>
+        </div>
       </aside>
 
     </div>
 
     <div class="calc-foot">
-      <p>가입 시기·상품별 일반 약관을 기준으로 계산한 예상 수령 금액이며, 실제 지급 여부와 금액은 가입한 상품의 약관·인수 조건·청구 내용에 따릅니다. 입력값은 저장되지 않습니다.</p>
+      <p>가입 시기·상품별 일반 약관을 기준으로 계산한 예상 금액이에요. 실제로 받을 수 있는지와 금액은 가입한 상품의 약관·가입 조건·청구 내용에 따라 달라져요. 입력값은 저장하지 않습니다.</p>
       <p class="calc-source" id="crSource"><span class="dot" aria-hidden="true"></span>가입 시기·상품별 일반 약관 기준 안내</p>
     </div>
 
@@ -482,7 +515,7 @@
 
 
 <script src="check.js?v=20261215b" defer></script>
-<script src="calc.js?v=20261215b" defer></script>
+<script src="calc.js?v=20261219a" defer></script>
 
 <script type="application/ld+json">
 {
